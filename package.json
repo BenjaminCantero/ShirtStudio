@@ -15,7 +15,12 @@
     "typecheck": "pnpm -r typecheck",
     "lint": "eslint .",
     "format": "prettier --write .",
-    "format:check": "prettier --check ."
+    "format:check": "prettier --check .",
+    "stack:prep": "mkdir -p node_modules apps/api/node_modules apps/web/node_modules apps/web/.next packages/shared/node_modules",
+    "stack:up": "pnpm stack:prep && docker compose up -d --build",
+    "stack:infra": "docker compose up -d postgres rustfs rustfs-init",
+    "stack:down": "docker compose down",
+    "stack:reset": "docker compose down -v"
   },
   "devDependencies": {
     "@eslint/js": "^9.39.5",

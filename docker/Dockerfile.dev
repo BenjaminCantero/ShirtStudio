@@ -1,0 +1,20 @@
+# Imagen de desarrollo: sin código ni secretos. El repo entra por bind mount.
+# Los directorios vacíos de abajo existen para que los volúmenes con nombre
+# (node_modules, .next, store) nazcan con propietario node y no root.
+FROM node:26-bookworm-slim
+
+# procps (ps/pgrep): nest usa tree-kill para matar el proceso hijo al recargar.
+RUN apt-get update \
+ && apt-get install -y --no-install-recommends procps \
+ && rm -rf /var/lib/apt/lists/* \
+ && npm install -g pnpm@12.17.0 \
+ && mkdir -p /pnpm-store \
+    /repo/node_modules /repo/apps/api/node_modules /repo/apps/web/node_modules \
+    /repo/apps/web/.next /repo/packages/shared/node_modules \
+ && chown -R node:node /repo /pnpm-store
+
+ENV pnpm_config_store_dir=/pnpm-store \
+    CI=true
+
+USER node
+WORKDIR /repo

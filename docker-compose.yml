@@ -1,0 +1,166 @@
+# Stack local. Uso: cp .env.example .env && docker compose up -d
+# Solo infra (apps en el host): docker compose up -d postgres rustfs rustfs-init   (pnpm stack:infra)
+
+name: shirtstudio
+
+x-dev-image: &dev-image
+  image: shirtstudio-dev:local
+  build:
+    context: .
+    dockerfile: docker/Dockerfile.dev
+  user: "${HOST_UID:-1000}:${HOST_GID:-1000}"
+  working_dir: /repo
+  env_file: .env
+
+x-dev-volumes: &dev-volumes
+  - .:/repo
+  - pnpm-store:/pnpm-store
+  - root-node-modules:/repo/node_modules
+  - api-node-modules:/repo/apps/api/node_modules
+  - web-node-modules:/repo/apps/web/node_modules
+  - shared-node-modules:/repo/packages/shared/node_modules
+
+services:
+  postgres:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:?}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?}
+      POSTGRES_DB: ${POSTGRES_DB:?}
+      TZ: ${TZ:-UTC}
+    ports:
+      - "${POSTGRES_HOST_PORT:-5432}:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    restart: unless-stopped
+
+  rustfs:
+    image: ${RUSTFS_IMAGE:?}
+    environment:
+      RUSTFS_ACCESS_KEY: ${RUSTFS_ACCESS_KEY:?}
+      RUSTFS_SECRET_KEY: ${RUSTFS_SECRET_KEY:?}
+      RUSTFS_CONSOLE_ENABLE: "true"
+    ports:
+      - "${RUSTFS_API_PORT:-9000}:9000"
+      - "${RUSTFS_CONSOLE_PORT:-9001}:9001"
+    volumes:
+      - rustfsdata:/data
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:9000/health"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    restart: unless-stopped
+
+  # Crea el bucket y aplica CORS (para URLs prefirmadas desde el navegador). Idempotente.
+  # Usa `rc` (cliente S3 incluido en la imagen de RustFS).
+  rustfs-init:
+    image: ${RUSTFS_IMAGE:?}
+    depends_on:
+      rustfs:
+        condition: service_healthy
+    environment:
+      RUSTFS_ACCESS_KEY: ${RUSTFS_ACCESS_KEY:?}
+      RUSTFS_SECRET_KEY: ${RUSTFS_SECRET_KEY:?}
+      S3_BUCKET: ${S3_BUCKET:?}
+      CORS_ORIGIN: ${CORS_ORIGIN:-http://localhost:3000}
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - |
+        set -e
+        rc alias set local http://rustfs:9000 "$$RUSTFS_ACCESS_KEY" "$$RUSTFS_SECRET_KEY"
+        rc bucket create --ignore-existing "local/$$S3_BUCKET"
+        cat > /tmp/cors.xml <<EOF
+        <CORSConfiguration><CORSRule>
+        <AllowedOrigin>$$CORS_ORIGIN</AllowedOrigin>
+        <AllowedMethod>GET</AllowedMethod><AllowedMethod>PUT</AllowedMethod>
+        <AllowedMethod>POST</AllowedMethod><AllowedMethod>HEAD</AllowedMethod>
+        <AllowedMethod>DELETE</AllowedMethod>
+        <AllowedHeader>*</AllowedHeader><ExposeHeader>ETag</ExposeHeader>
+        <MaxAgeSeconds>3000</MaxAgeSeconds>
+        </CORSRule></CORSConfiguration>
+        EOF
+        rc bucket cors set "local/$$S3_BUCKET" /tmp/cors.xml
+    restart: "no"
+
+  deps:
+    <<: *dev-image
+    command: sh -c "pnpm install --frozen-lockfile && pnpm --filter @shirtstudio/shared build"
+    volumes: *dev-volumes
+    restart: "no"
+
+  shared:
+    <<: *dev-image
+    command: pnpm --filter @shirtstudio/shared dev
+    volumes: *dev-volumes
+    depends_on:
+      deps:
+        condition: service_completed_successfully
+
+  api:
+    <<: *dev-image
+    command: pnpm --filter @shirtstudio/api dev
+    environment:
+      DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}
+      S3_ENDPOINT: http://rustfs:9000
+      API_INTERNAL_URL: http://api:3001
+      API_PORT: "3001"
+    ports:
+      - "${API_PORT:-3001}:3001"
+    volumes: *dev-volumes
+    depends_on:
+      deps:
+        condition: service_completed_successfully
+      postgres:
+        condition: service_healthy
+      rustfs-init:
+        condition: service_completed_successfully
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "node",
+          "-e",
+          "fetch('http://localhost:3001/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))",
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 30s
+
+  web:
+    <<: *dev-image
+    command: pnpm --filter @shirtstudio/web dev
+    environment:
+      API_INTERNAL_URL: http://api:3001
+      WEB_PORT: "3000"
+    ports:
+      - "${WEB_PORT:-3000}:3000"
+    volumes:
+      - .:/repo
+      - pnpm-store:/pnpm-store
+      - root-node-modules:/repo/node_modules
+      - api-node-modules:/repo/apps/api/node_modules
+      - web-node-modules:/repo/apps/web/node_modules
+      - shared-node-modules:/repo/packages/shared/node_modules
+      - web-next:/repo/apps/web/.next
+    depends_on:
+      deps:
+        condition: service_completed_successfully
+      api:
+        condition: service_started
+
+volumes:
+  pgdata:
+  rustfsdata:
+  pnpm-store:
+  root-node-modules:
+  api-node-modules:
+  web-node-modules:
+  shared-node-modules:
+  web-next:
