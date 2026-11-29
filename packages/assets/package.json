@@ -1,0 +1,25 @@
+{
+  "name": "@shirtstudio/assets",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Herramientas de CI para el modelo GLB (check de presupuesto y optimización con meshopt).",
+  "scripts": {
+    "check:glb": "node src/check-glb.ts",
+    "optimize:glb": "node src/optimize-glb.ts",
+    "fixtures": "node src/make-fixtures.ts",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@gltf-transform/core": "^4.5.1",
+    "@gltf-transform/extensions": "^4.5.1",
+    "@gltf-transform/functions": "^4.5.1",
+    "meshoptimizer": "^1.3.0"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.11",
+    "typescript": "~5.9.3",
+    "vitest": "^5.1.2"
+  }
+}

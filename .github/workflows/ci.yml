@@ -1,0 +1,98 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+# Mínimo privilegio: ningún job necesita escribir ni usar secretos.
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+env:
+  GLB_PATH: apps/web/public/models/tshirt.glb
+  GITLEAKS_VERSION: 8.30.1
+  GITLEAKS_SHA256: 551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb
+
+jobs:
+  # Los nombres de job son los "required status checks" de la rama protegida.
+  quality:
+    name: lint / typecheck / test / build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      # Versión de pnpm: campo packageManager de package.json.
+      - uses: pnpm/action-setup@v6
+      # Versión de Node: .nvmrc. Cache del store de pnpm.
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm format:check
+      - run: pnpm lint
+      - run: pnpm typecheck
+      - run: pnpm test
+      - run: pnpm build
+
+  gitleaks:
+    name: gitleaks
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0 # historial completo: un secreto borrado en un commit sigue filtrado
+          persist-credentials: false
+      # Binario oficial fijado por versión + sha256 (la gitleaks-action exige licencia en orgs).
+      - name: Instalar gitleaks
+        run: |
+          curl -sSfL -o gitleaks.tgz "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz"
+          echo "${GITLEAKS_SHA256}  gitleaks.tgz" | sha256sum -c -
+          tar -xzf gitleaks.tgz gitleaks
+          ./gitleaks version
+      - name: Escanear historial
+        run: ./gitleaks git --redact --verbose --exit-code 1 .
+
+  audit:
+    name: pnpm audit (high)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      # Umbral high: falla con high/critical. Las moderate (hoy: glob/minimatch transitivos
+      # de dev-tools) generarían ruido sin arreglo disponible y bloquearían PRs; se revisan a mano.
+      - run: pnpm audit --audit-level=high
+
+  glb:
+    name: glb budget
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile --filter @shirtstudio/assets...
+      # El check solo corre si el modelo real existe (aún no hay GLB; se activa al añadirlo).
+      - name: Comprobar presupuesto del GLB (<=30k triángulos, <=2 MiB)
+        if: hashFiles(env.GLB_PATH) != ''
+        run: pnpm --filter @shirtstudio/assets check:glb "$GLB_PATH"
