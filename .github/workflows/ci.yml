@@ -36,6 +36,8 @@ jobs:
           node-version-file: .nvmrc
           cache: pnpm
       - run: pnpm install --frozen-lockfile
+      # lint y typecheck resuelven @shirtstudio/shared desde dist: hay que compilarlo antes.
+      - run: pnpm --filter @shirtstudio/shared build
       - run: pnpm format:check
       - run: pnpm lint
       - run: pnpm typecheck
