@@ -1,5 +1,8 @@
+"use client";
+
 import { Button } from "@/components/ui/Button";
 import { GuardIndicator } from "@/components/ui/GuardIndicator";
+import { useToast } from "@/components/ui/Toast";
 import Link from "next/link";
 
 export type SavedState = "idle" | "saving" | "saved" | "error";
@@ -19,10 +22,20 @@ export function EditorToolbar({
   onFinish,
   savedState,
 }: EditorToolbarProps) {
+  const { toast } = useToast();
   const designName = modelSlug ?? designId ?? "Sin título";
   const isSaving = savedState === "saving";
   const isSaved = savedState === "saved";
   const isError = savedState === "error";
+
+  const handleSave = () => {
+    onSave();
+    if (savedState === "saved") {
+      toast({ type: "success", message: "Diseño guardado" });
+    } else if (savedState === "error") {
+      toast({ type: "error", message: "Error al guardar el diseño" });
+    }
+  };
 
   return (
     <header className="bg-neutral-0 sticky top-0 z-20 border-b border-neutral-200 dark:border-neutral-800 dark:bg-neutral-900">
@@ -40,7 +53,7 @@ export function EditorToolbar({
         </div>
 
         <div className="flex items-center gap-2">
-          <GuardIndicator guarded={true} size="sm" />
+          <GuardIndicator guarded={isSaved || isError ? false : true} size="sm" />
           <span
             className={`text-xs font-medium ${
               isSaving
@@ -60,7 +73,7 @@ export function EditorToolbar({
                   ? "Error al guardar"
                   : "Listo"}
           </span>
-          <Button variant="ghost" onClick={onSave} disabled={isSaving}>
+          <Button variant="ghost" onClick={handleSave} disabled={isSaving}>
             {isSaving ? "Guardando…" : "Guardar"}
           </Button>
           <Button variant="primary" onClick={onFinish} disabled={isSaving}>

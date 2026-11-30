@@ -2,7 +2,6 @@
 
 import type { ReactNode } from "react";
 import { EditorToolbar } from "@/components/editor/EditorToolbar";
-import { CanvasWrapper } from "@/components/editor/CanvasWrapper";
 import { LayersPanel } from "@/components/editor/LayersPanel";
 import { PropertiesPanel } from "@/components/editor/PropertiesPanel";
 import { BottomSheet } from "@/components/editor/BottomSheet";
@@ -51,19 +50,16 @@ export default function EditorLayout({ modelSlug, designId, children }: EditorLa
       />
 
       <div className="flex-1 overflow-hidden">
-        {/* Desktop: paneles a la derecha */}
+        {/* Desktop: canvas principal a la izquierda, paneles a la derecha */}
         <div className="flex hidden h-full lg:block">
           <div className="flex-1 overflow-auto">{children}</div>
           <div className="flex w-80 flex-col border-l border-neutral-200 dark:border-neutral-800">
-            <CanvasWrapper state="idle" />
-            <div className="flex-1 overflow-y-auto border-t border-neutral-200 dark:border-neutral-800">
-              <LayersPanel layers={[]} onLayerSelect={() => {}} />
-              <PropertiesPanel layerId="dorsal" />
-            </div>
+            <LayersPanel layers={[]} onLayerSelect={() => {}} />
+            <PropertiesPanel layerId="dorsal" />
           </div>
         </div>
 
-        {/* Mobile: paneles como BottomSheet */}
+        {/* Mobile: canvas principal, BottomSheet con paneles */}
         <div className="flex h-full flex-col lg:hidden">
           <div className="flex-1 overflow-auto">{children}</div>
           <BottomSheet open={true} onClose={() => {}}>

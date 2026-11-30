@@ -1,6 +1,7 @@
 export interface Layer {
   id: string;
   name: string;
+  /** Token de color CSS para el punto de la capa (ej. accent-600, neutral-400). */
   color: string;
   active: boolean;
 }
@@ -12,9 +13,9 @@ export interface LayersPanelProps {
 }
 
 const DEFAULT_LAYERS: Layer[] = [
-  { id: "dorsal", name: "Dorsal", color: "#4F46E5", active: true },
-  { id: "escudo", name: "Escudo Club (Pecho)", color: "#9A9AA5", active: false },
-  { id: "sponsor", name: "Sponsor Frontal", color: "#9A9AA5", active: false },
+  { id: "dorsal", name: "Dorsal", color: "bg-accent-600", active: true },
+  { id: "escudo", name: "Escudo Club (Pecho)", color: "bg-neutral-400", active: false },
+  { id: "sponsor", name: "Sponsor Frontal", color: "bg-neutral-400", active: false },
 ];
 
 export function LayersPanel({

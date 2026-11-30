@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import "./globals.css";
 import { Navbar } from "@/components/shared/Navbar";
+import { Providers } from "./providers";
 
 export const metadata: Metadata = {
   title: "CreateShirt",
@@ -26,8 +27,10 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         />
       </head>
       <body className="bg-neutral-0 min-h-screen text-neutral-900 antialiased">
-        <Navbar />
-        {children}
+        <Providers>
+          <Navbar />
+          {children}
+        </Providers>
       </body>
     </html>
   );

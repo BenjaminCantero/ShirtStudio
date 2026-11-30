@@ -3,7 +3,18 @@ export interface PropertiesPanelProps {
   className?: string;
 }
 
+/** Opciones de color para el dorsal (colores reales de prenda, no UI). */
+const DORSAL_COLORS: Array<{ label: string; value: string }> = [
+  { label: "Blanco", value: "#FFFFFF" },
+  { label: "Negro", value: "#000000" },
+  { label: "Amarillo", value: "#F59E0B" },
+  { label: "Rojo", value: "#EF4444" },
+  { label: "Índigo", value: "#4F46E5" },
+];
+
 export function PropertiesPanel({ layerId, className }: PropertiesPanelProps) {
+  const selectedColor = DORSAL_COLORS[0]?.value;
+
   return (
     <div className={`flex h-full flex-col ${className ?? ""}`}>
       {!layerId ? (
@@ -47,12 +58,15 @@ export function PropertiesPanel({ layerId, className }: PropertiesPanelProps) {
               Color del dorsal
             </label>
             <div className="flex items-center gap-2">
-              {["#FFFFFF", "#000000", "#F59E0B", "#EF4444", "#4F46E5"].map((color) => (
+              {DORSAL_COLORS.map((c) => (
                 <button
-                  key={color}
-                  className={`h-7 w-7 rounded-full border ${color === "#4F46E5" ? "border-accent-600 ring-accent-100 ring-2" : "border-neutral-200"} shadow-sm`}
-                  style={{ backgroundColor: color }}
-                  aria-label={`Color ${color}`}
+                  key={c.value}
+                  className={`focus-visible:ring-accent-600 h-7 w-7 rounded-full border-2 shadow-sm focus-visible:ring-2 ${
+                    c.value === selectedColor ? "ring-accent-600" : "border-neutral-200"
+                  }`}
+                  style={{ backgroundColor: c.value }}
+                  aria-label={`Color ${c.label}`}
+                  aria-pressed={c.value === selectedColor || undefined}
                 />
               ))}
             </div>

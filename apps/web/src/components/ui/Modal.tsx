@@ -1,5 +1,6 @@
 import { Button } from "@/components/ui/Button";
 import type { ReactNode } from "react";
+import { useCallback, useEffect } from "react";
 
 export interface ModalProps {
   open: boolean;
@@ -10,14 +11,34 @@ export interface ModalProps {
 }
 
 export function Modal({ open, onClose, title, children, className }: ModalProps) {
+  const handleKeyDown = useCallback(
+    (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        onClose();
+      }
+    },
+    [onClose],
+  );
+
+  useEffect(() => {
+    if (!open) return;
+    document.addEventListener("keydown", handleKeyDown);
+    return () => {
+      document.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [open, handleKeyDown]);
+
   if (!open) return null;
 
   return (
     <>
-      <div className="fixed inset-0 z-50 flex items-center justify-center" role="presentation">
+      <div
+        className="fixed inset-0 z-50 flex items-center justify-center"
+        role="presentation"
+        onClick={onClose}
+      >
         <div
           className="fixed inset-0 bg-neutral-950/60 backdrop-blur-sm transition-opacity"
-          onClick={onClose}
           aria-hidden="true"
         />
         <div
@@ -25,6 +46,7 @@ export function Modal({ open, onClose, title, children, className }: ModalProps)
           role="dialog"
           aria-modal="true"
           aria-labelledby={title ? "modal-title" : undefined}
+          onClick={(e) => e.stopPropagation()}
         >
           <div
             className={`bg-neutral-0 rounded-2xl border border-neutral-200 shadow-xl dark:border-neutral-800 dark:bg-neutral-900 ${className ?? ""}`}
