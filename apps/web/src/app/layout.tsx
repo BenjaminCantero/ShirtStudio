@@ -3,14 +3,28 @@ import type { ReactNode } from "react";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "ShirtStudio",
-  description: "ShirtStudio",
+  title: "CreateShirt",
+  description: "CreateShirt",
 };
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="es">
-      <body className="min-h-screen bg-white text-neutral-900 antialiased">{children}</body>
+      <head>
+        <script
+          id="theme-init"
+          dangerouslySetInnerHTML={{
+            __html: `(function() {
+              const stored = localStorage.getItem('createshirt-theme');
+              const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+              if (stored === 'dark' || (!stored && prefersDark)) {
+                document.documentElement.classList.add('dark');
+              }
+            })();`,
+          }}
+        />
+      </head>
+      <body className="bg-neutral-0 min-h-screen text-neutral-900 antialiased">{children}</body>
     </html>
   );
 }

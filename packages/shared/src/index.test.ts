@@ -3,6 +3,6 @@ import { APP_NAME } from "./index";
 
 describe("shared", () => {
   it("exporta el nombre de la app", () => {
-    expect(APP_NAME).toBe("ShirtStudio");
+    expect(APP_NAME).toBe("CreateShirt");
   });
 });

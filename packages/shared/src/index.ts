@@ -1,4 +1,4 @@
-export const APP_NAME = "ShirtStudio" as const;
+export const APP_NAME = "CreateShirt" as const;
 
 export type ServiceStatus = "ok" | "error";
 
