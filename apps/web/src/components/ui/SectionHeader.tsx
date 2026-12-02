@@ -9,6 +9,8 @@ export interface SectionHeaderProps {
   /** Acción alineada a la derecha (botón o enlace). */
   action?: ReactNode;
   as?: "h1" | "h2" | "h3";
+  /** `lg` = titular display de landing. */
+  size?: "md" | "lg";
   className?: string;
 }
 
@@ -18,6 +20,7 @@ export function SectionHeader({
   description,
   action,
   as: Heading = "h2",
+  size = "md",
   className,
 }: SectionHeaderProps) {
   return (
@@ -25,11 +28,15 @@ export function SectionHeader({
       className={`flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between ${className ?? ""}`}
     >
       <div className="max-w-2xl">
-        {label && <MonoLabel className="mb-2 block">{label}</MonoLabel>}
-        <Heading className="text-on-surface text-2xl font-extrabold tracking-[-0.02em] sm:text-3xl">
+        {label && <MonoLabel className="text-primary mb-3 block">{`// ${label}`}</MonoLabel>}
+        <Heading
+          className={`text-on-surface font-black tracking-tight uppercase leading-[1.05] ${
+            size === "lg" ? "text-3xl sm:text-5xl" : "text-2xl sm:text-3xl"
+          }`}
+        >
           {title}
         </Heading>
-        {description && <p className="text-on-surface-variant mt-2 text-base">{description}</p>}
+        {description && <p className="text-on-surface-variant mt-3 text-base">{description}</p>}
       </div>
       {action && <div className="shrink-0">{action}</div>}
     </div>

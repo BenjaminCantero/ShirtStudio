@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { Wordmark } from "./Wordmark";
+import { buttonClasses } from "@/components/ui/buttonStyles";
 
 type Session = {
   user: { name: string; email: string } | null;
@@ -59,13 +60,13 @@ export function Navbar() {
 
   // TODO: conectar a auth real (T03). Este estado es simulado (mock).
   return (
-    <header className="bg-background/90 border-outline-variant sticky top-0 z-40 border-b backdrop-blur">
-      <div className="mx-auto flex h-14 max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
-        <Link href="/" aria-label="CreateShirt, ir al inicio" className="rounded-md">
+    <header className="bg-background/85 border-outline-variant/60 sticky top-0 z-40 border-b shadow-[0_4px_24px_rgba(0,0,0,0.4)] backdrop-blur-xl">
+      <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 md:h-20 lg:px-8">
+        <Link href="/" aria-label="CreateShirt, ir al inicio" className="group rounded-md">
           <Wordmark />
         </Link>
 
-        <nav aria-label="Principal" className="hidden h-full items-center gap-1 md:flex">
+        <nav aria-label="Principal" className="hidden items-center gap-1 md:flex">
           {LINKS.map((l) => {
             const active = isActive(pathname, l.href);
             return (
@@ -73,24 +74,36 @@ export function Navbar() {
                 key={l.href}
                 href={l.href}
                 aria-current={active ? "page" : undefined}
-                className={`relative flex h-full items-center px-3 text-sm transition-colors ${
+                className={`flex items-center gap-2 rounded-lg border px-3.5 py-2 text-sm transition-colors ${
                   active
-                    ? "text-on-surface font-semibold after:bg-primary after:absolute after:inset-x-3 after:bottom-0 after:h-0.5"
-                    : "text-on-surface-variant hover:text-on-surface font-medium"
+                    ? "bg-surface-high border-outline-variant text-primary font-semibold"
+                    : "text-on-surface-variant hover:text-on-surface hover:bg-surface-high/60 border-transparent font-medium"
                 }`}
               >
                 {l.label}
+                {l.href === "/editor" && (
+                  <span className="bg-tertiary/10 text-tertiary border-tertiary/30 flex items-center gap-1.5 rounded-full border px-2 py-0.5 font-mono text-[10px] font-semibold tracking-wider">
+                    <span className="bg-tertiary h-1.5 w-1.5 animate-pulse rounded-full" aria-hidden="true" />
+                    EN VIVO
+                  </span>
+                )}
               </Link>
             );
           })}
         </nav>
 
         <div className="flex items-center gap-2">
+          <Link
+            href="/editor?model=conjunto-clasico"
+            className={`${buttonClasses("glow", "md")} hidden sm:inline-flex`}
+          >
+            Crear conjunto
+          </Link>
           {!isLoggedIn ? (
             <Link
               href="/iniciar-sesion"
               onClick={toggleLogin}
-              className="border-outline text-on-surface hover:bg-surface-high hover:border-outline-strong hidden rounded-lg border px-3.5 py-1.5 text-sm font-semibold transition-colors sm:inline-flex"
+              className="text-on-surface-variant hover:text-on-surface hover:bg-surface-high hidden rounded-lg px-3 py-2 text-sm font-semibold transition-colors lg:inline-flex"
             >
               Iniciar sesión
             </Link>
@@ -162,7 +175,7 @@ export function Navbar() {
         <nav
           id="menu-movil"
           aria-label="Principal móvil"
-          className="bg-background border-outline-variant border-t md:hidden"
+          className="bg-background/95 border-outline-variant border-t backdrop-blur-xl md:hidden"
         >
           <div className="mx-auto max-w-7xl space-y-1 px-4 py-3 sm:px-6">
             {LINKS.map((l) => {
@@ -186,11 +199,17 @@ export function Navbar() {
                 </Link>
               );
             })}
+            <Link
+              href="/editor?model=conjunto-clasico"
+              className={`${buttonClasses("glow", "md")} mt-2 flex w-full`}
+            >
+              Crear conjunto
+            </Link>
             {!isLoggedIn ? (
               <Link
                 href="/iniciar-sesion"
                 onClick={toggleLogin}
-                className="bg-primary text-on-primary hover:bg-primary-strong mt-2 block rounded-lg px-3 py-2.5 text-center text-sm font-semibold"
+                className="border-outline text-on-surface hover:bg-surface-high mt-2 block rounded-lg border px-3 py-2.5 text-center text-sm font-semibold"
               >
                 Iniciar sesión
               </Link>

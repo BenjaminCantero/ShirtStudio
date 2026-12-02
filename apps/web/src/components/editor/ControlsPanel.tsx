@@ -4,20 +4,23 @@ import { useId, useRef, useState, type KeyboardEvent } from "react";
 import { KitPreview, type KitPatron } from "@/components/kit/KitPreview";
 import { ColorSwatch } from "@/components/ui/ColorSwatch";
 import { Input } from "@/components/ui/Input";
+import { Button } from "@/components/ui/Button";
 import { MonoLabel } from "@/components/ui/MonoLabel";
-import type { Plantilla } from "@/lib/plantillas";
+import { useToast } from "@/components/ui/Toast";
+import { PLANTILLAS, type Plantilla } from "@/lib/plantillas";
+import { Ico, type IconName } from "./icons";
 import type { DisenoEditor, ZonaColor } from "./useDisenoEditor";
 
 export type LogoSlot = "escudo" | "sponsor";
 export type Logos = Partial<Record<LogoSlot, { name: string; url: string }>>;
 
-const TABS = [
-  { id: "color", label: "Color" },
-  { id: "dorsal", label: "Dorsal" },
-  { id: "logos", label: "Logos" },
-  { id: "patron", label: "Patrón" },
-] as const;
-type TabId = (typeof TABS)[number]["id"];
+const TABS: { id: "color" | "dorsal" | "logos" | "patron"; label: string; icon: IconName }[] = [
+  { id: "color", label: "Color", icon: "color" },
+  { id: "dorsal", label: "Dorsal", icon: "dorsal" },
+  { id: "logos", label: "Logos", icon: "logos" },
+  { id: "patron", label: "Patrón", icon: "patron" },
+];
+export type TabId = (typeof TABS)[number]["id"];
 
 const PALETA = [
   { hex: "#a78bfa", nombre: "Violeta" },
@@ -49,7 +52,11 @@ const PATRONES: { id: KitPatron; label: string; desc: string }[] = [
 const HEX_RE = /^#[0-9a-f]{6}$/i;
 const MAX_BYTES = 2 * 1024 * 1024;
 
-function ZonaColorRow({
+interface EyeDropperCtor {
+  new (): { open: () => Promise<{ sRGBHex: string }> };
+}
+
+function ZonaColorCard({
   zona,
   value,
   onChange,
@@ -59,15 +66,72 @@ function ZonaColorRow({
   onChange: (v: string) => void;
 }) {
   const uid = useId();
+  const colorRef = useRef<HTMLInputElement>(null);
   // null = sin edición en curso: se muestra el valor real.
   const [editando, setDraft] = useState<string | null>(null);
   const draft = editando ?? value;
   const invalid = !HEX_RE.test(draft);
 
+  const cuentagotas = async () => {
+    const ED = (window as unknown as { EyeDropper?: EyeDropperCtor }).EyeDropper;
+    if (!ED) {
+      colorRef.current?.click();
+      return;
+    }
+    try {
+      const r = await new ED().open();
+      onChange(r.sRGBHex.toLowerCase());
+    } catch {
+      /* cancelado por el usuario */
+    }
+  };
+
   return (
-    <fieldset className="border-outline-variant border-b pb-4 last:border-b-0">
-      <legend className="text-on-surface mb-2 text-sm font-medium">{zona}</legend>
-      <div className="flex flex-wrap gap-2.5 p-1">
+    <fieldset className="bg-surface-lowest border-outline-variant rounded-xl border p-3">
+      <legend className="sr-only">{zona}</legend>
+      <div className="flex items-center justify-between gap-2">
+        <span className="text-on-surface text-sm font-semibold" aria-hidden="true">
+          {zona}
+        </span>
+        <div className="flex items-center gap-1.5">
+          <input
+            id={`${uid}-hex`}
+            value={draft}
+            maxLength={7}
+            spellCheck={false}
+            aria-label={`${zona}: código hex`}
+            aria-invalid={invalid || undefined}
+            onChange={(e) => {
+              const v = e.target.value.startsWith("#") ? e.target.value : `#${e.target.value}`;
+              setDraft(v);
+              if (HEX_RE.test(v)) onChange(v.toLowerCase());
+            }}
+            onBlur={() => setDraft(null)}
+            className={`bg-surface-high focus:border-primary w-[5.5rem] rounded-md border px-2 py-1 text-center font-mono text-[11px] uppercase outline-none transition-colors ${
+              invalid ? "border-error text-error-fg" : "border-outline-variant text-on-surface"
+            }`}
+          />
+          <button
+            type="button"
+            onClick={() => void cuentagotas()}
+            title="Cuentagotas / color personalizado"
+            aria-label={`${zona}: elegir color personalizado`}
+            className="border-outline-variant bg-surface-high text-on-surface-variant hover:text-primary hover:border-primary/50 flex h-7 w-7 items-center justify-center rounded-md border transition-colors"
+          >
+            <Ico name="pipette" className="h-3.5 w-3.5" />
+          </button>
+          <input
+            ref={colorRef}
+            type="color"
+            value={HEX_RE.test(value) ? value : "#000000"}
+            onChange={(e) => onChange(e.target.value)}
+            aria-label={`${zona}: selector de color`}
+            tabIndex={-1}
+            className="sr-only"
+          />
+        </div>
+      </div>
+      <div className="mt-3 flex flex-wrap gap-2.5 p-1">
         {PALETA.map((c) => (
           <ColorSwatch
             key={c.hex}
@@ -79,36 +143,61 @@ function ZonaColorRow({
           />
         ))}
       </div>
-      <div className="mt-3 flex items-end gap-2">
-        <label className="flex flex-col gap-1">
-          <span className="text-on-surface-variant text-xs">Personalizado</span>
-          <input
-            type="color"
-            value={HEX_RE.test(value) ? value : "#000000"}
-            onChange={(e) => onChange(e.target.value)}
-            aria-label={`${zona}: color personalizado`}
-            className="border-outline-strong bg-surface-high h-9 w-12 cursor-pointer rounded-lg border p-1"
-          />
-        </label>
-        <div className="w-28">
-          <Input
-            id={`${uid}-hex`}
-            label="Hex"
-            value={draft}
-            maxLength={7}
-            spellCheck={false}
-            className="font-mono uppercase"
-            error={invalid ? "Usa #RRGGBB" : undefined}
-            onChange={(e) => {
-              const v = e.target.value.startsWith("#") ? e.target.value : `#${e.target.value}`;
-              setDraft(v);
-              if (HEX_RE.test(v)) onChange(v.toLowerCase());
-            }}
-            onBlur={() => setDraft(null)}
-          />
-        </div>
-      </div>
+      <p role="alert" className="text-error-fg mt-1.5 text-xs empty:hidden">
+        {invalid ? "Usa el formato #RRGGBB" : null}
+      </p>
     </fieldset>
+  );
+}
+
+function PresetCard({ editor, actual }: { editor: DisenoEditor; actual: Plantilla }) {
+  const { toast } = useToast();
+  const otras = PLANTILLAS.filter((p) => p.slug !== actual.slug);
+  const [slug, setSlug] = useState(otras[0]?.slug ?? "");
+  const elegida = otras.find((p) => p.slug === slug);
+  const id = useId();
+
+  const aplicar = () => {
+    if (!elegida) return;
+    const c = elegida.preset.colores;
+    editor.setColor("cuerpo", c.cuerpo);
+    editor.setColor("mangas", c.mangas);
+    editor.setColor("vivos", c.vivos);
+    editor.setColor("short", c.short);
+    editor.setPatron(elegida.preset.patron);
+    toast({ type: "success", message: `Colores de «${elegida.nombre}» aplicados.` });
+  };
+
+  if (!elegida) return null;
+  return (
+    <div className="gradient-border bg-surface-lowest rounded-xl p-3">
+      <label htmlFor={id} className="text-on-surface text-sm font-semibold">
+        Preset
+      </label>
+      <p className="text-on-surface-variant mt-0.5 text-xs">Aplica los colores y el patrón de otra plantilla.</p>
+      <div className="mt-3 flex items-center gap-2">
+        <select
+          id={id}
+          value={slug}
+          onChange={(e) => setSlug(e.target.value)}
+          className="bg-surface-high border-outline-strong text-on-surface focus:border-primary min-w-0 flex-1 rounded-lg border px-2.5 py-2 text-sm"
+        >
+          {otras.map((p) => (
+            <option key={p.slug} value={p.slug}>
+              {p.nombre}
+            </option>
+          ))}
+        </select>
+        <Button size="sm" variant="secondary" onClick={aplicar}>
+          Aplicar
+        </Button>
+      </div>
+      <div className="mt-3 flex gap-1.5" aria-hidden="true">
+        {([elegida.preset.colores.cuerpo, elegida.preset.colores.mangas, elegida.preset.colores.vivos, elegida.preset.colores.short] as string[]).map((hex, i) => (
+          <span key={i} className="border-outline-strong h-4 w-4 rounded-full border" style={{ backgroundColor: hex }} />
+        ))}
+      </div>
+    </div>
   );
 }
 
@@ -205,13 +294,16 @@ export function ControlsPanel({
   plantilla,
   logos,
   onLogo,
+  tab,
+  onTab,
 }: {
   editor: DisenoEditor;
   plantilla: Plantilla;
   logos: Logos;
   onLogo: (slot: LogoSlot, f: File | null) => string | null;
+  tab: TabId;
+  onTab: (t: TabId) => void;
 }) {
-  const [tab, setTab] = useState<TabId>("color");
   const uid = useId();
   const { diseno } = editor;
 
@@ -225,7 +317,7 @@ export function ControlsPanel({
     else return;
     e.preventDefault();
     const next = TABS[n]!;
-    setTab(next.id);
+    onTab(next.id);
     document.getElementById(`${uid}-tab-${next.id}`)?.focus();
   }
 
@@ -235,7 +327,7 @@ export function ControlsPanel({
         role="tablist"
         aria-label="Herramientas de diseño"
         onKeyDown={onKeyDown}
-        className="border-outline-variant flex shrink-0 gap-1 overflow-x-auto border-b px-2 pt-1"
+        className="bg-surface-lowest border-outline-variant m-3 flex shrink-0 gap-1 rounded-xl border p-1"
       >
         {TABS.map((t) => (
           <button
@@ -246,13 +338,14 @@ export function ControlsPanel({
             aria-selected={tab === t.id}
             aria-controls={`${uid}-panel-${t.id}`}
             tabIndex={tab === t.id ? 0 : -1}
-            onClick={() => setTab(t.id)}
-            className={`-mb-px flex-1 shrink-0 border-b-2 px-2 py-2.5 text-center text-sm font-medium transition-colors ${
+            onClick={() => onTab(t.id)}
+            className={`flex min-w-0 flex-1 flex-col items-center gap-1 rounded-lg px-1 py-2 text-[11px] font-medium transition-colors ${
               tab === t.id
-                ? "border-primary text-on-surface"
-                : "text-on-surface-variant hover:text-on-surface border-transparent"
+                ? "bg-surface-highest text-primary shadow-sm"
+                : "text-on-surface-variant hover:text-on-surface"
             }`}
           >
+            <Ico name={t.icon} className="h-4 w-4" />
             {t.label}
           </button>
         ))}
@@ -263,18 +356,22 @@ export function ControlsPanel({
         id={`${uid}-panel-${tab}`}
         aria-labelledby={`${uid}-tab-${tab}`}
         tabIndex={0}
-        className="min-h-0 flex-1 overflow-y-auto p-4"
+        className="min-h-0 flex-1 overflow-y-auto px-3 pb-4"
       >
         {tab === "color" && (
-          <div className="flex flex-col gap-4">
+          <div className="flex flex-col gap-3">
+            <MonoLabel as="h3" className="block">
+              Zonas de color
+            </MonoLabel>
             {ZONAS.filter((z) => z.en(plantilla)).map((z) => (
-              <ZonaColorRow
+              <ZonaColorCard
                 key={z.id}
                 zona={z.label}
                 value={diseno.colores[z.id]}
                 onChange={(v) => editor.setColor(z.id, v)}
               />
             ))}
+            <PresetCard editor={editor} actual={plantilla} />
           </div>
         )}
 
@@ -287,6 +384,7 @@ export function ControlsPanel({
               autoComplete="off"
               value={diseno.numero}
               maxLength={2}
+              className="font-mono"
               onChange={(e) => editor.setNumero(e.target.value.replace(/\D/g, "").slice(0, 2))}
               helper="El color del dorsal se ajusta solo para contrastar con el cuerpo."
             />
@@ -296,6 +394,7 @@ export function ControlsPanel({
               autoComplete="off"
               value={diseno.nombre}
               maxLength={12}
+              className="font-mono uppercase"
               onChange={(e) => editor.setNombre(e.target.value.slice(0, 12))}
               helper={`${diseno.nombre.length}/12`}
             />
@@ -304,18 +403,8 @@ export function ControlsPanel({
 
         {tab === "logos" && (
           <div className="flex flex-col gap-3">
-            <LogoUpload
-              slot="escudo"
-              titulo="Escudo del club"
-              logo={logos.escudo}
-              onChange={onLogo}
-            />
-            <LogoUpload
-              slot="sponsor"
-              titulo="Sponsor frontal"
-              logo={logos.sponsor}
-              onChange={onLogo}
-            />
+            <LogoUpload slot="escudo" titulo="Escudo del club" logo={logos.escudo} onChange={onLogo} />
+            <LogoUpload slot="sponsor" titulo="Sponsor frontal" logo={logos.sponsor} onChange={onLogo} />
             {/* TODO (API): subir a almacenamiento y guardar la URL en el diseño. */}
             <p className="text-on-surface-variant text-xs">
               Por ahora los archivos solo se previsualizan aquí. Aparecerán sobre la prenda con el
@@ -325,34 +414,46 @@ export function ControlsPanel({
         )}
 
         {tab === "patron" && (
-          <div role="group" aria-label="Patrón de la camiseta" className="grid grid-cols-2 gap-3">
-            {PATRONES.map((p) => (
-              <button
-                key={p.id}
-                type="button"
-                aria-pressed={diseno.patron === p.id}
-                onClick={() => editor.setPatron(p.id)}
-                className={`bg-surface-lowest flex flex-col items-center gap-1 rounded-xl border p-2 text-center transition-colors ${
-                  diseno.patron === p.id
-                    ? "border-primary"
-                    : "border-outline-variant hover:border-outline-strong"
-                }`}
-              >
-                <KitPreview
-                  colorCuerpo={diseno.colores.cuerpo}
-                  colorMangas={diseno.colores.mangas}
-                  colorVivos={diseno.colores.vivos}
-                  patron={p.id}
-                  numero=""
-                  nombre=""
-                  mostrarShort={false}
-                  className="h-24 w-auto"
-                  title={`Patrón ${p.label}`}
-                />
-                <span className="text-on-surface text-sm font-medium">{p.label}</span>
-                <MonoLabel>{p.desc}</MonoLabel>
-              </button>
-            ))}
+          <div role="group" aria-label="Patrón de la camiseta" className="flex flex-col gap-3">
+            <MonoLabel as="h3" className="block">
+              Patrón
+            </MonoLabel>
+            {PATRONES.map((p) => {
+              const on = diseno.patron === p.id;
+              return (
+                <button
+                  key={p.id}
+                  type="button"
+                  aria-pressed={on}
+                  onClick={() => editor.setPatron(p.id)}
+                  className={`bg-surface-lowest group flex items-center gap-3 rounded-xl border p-2.5 text-left transition-colors ${
+                    on ? "border-primary bg-primary/5" : "border-outline-variant hover:border-outline-strong"
+                  }`}
+                >
+                  <span className="bg-surface-high flex h-16 w-16 shrink-0 items-center justify-center rounded-lg">
+                    <KitPreview
+                      colorCuerpo={diseno.colores.cuerpo}
+                      colorMangas={diseno.colores.mangas}
+                      colorVivos={diseno.colores.vivos}
+                      patron={p.id}
+                      numero=""
+                      nombre=""
+                      mostrarShort={false}
+                      className="h-14 w-auto transition-transform group-hover:scale-110 motion-reduce:transform-none"
+                      title={`Patrón ${p.label}`}
+                    />
+                  </span>
+                  <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+                    <span className="text-on-surface text-sm font-semibold">{p.label}</span>
+                    <span className="text-on-surface-variant font-mono text-[11px]">{p.desc}</span>
+                  </span>
+                  <span
+                    className={`h-2 w-2 shrink-0 rounded-full ${on ? "bg-primary" : "bg-outline-variant"}`}
+                    aria-hidden="true"
+                  />
+                </button>
+              );
+            })}
           </div>
         )}
       </div>

@@ -1,6 +1,6 @@
 import { Button } from "@/components/ui/Button";
 import type { ReactNode } from "react";
-import { useCallback, useEffect } from "react";
+import { useCallback, useEffect, useId, useRef } from "react";
 
 export interface ModalProps {
   open: boolean;
@@ -10,23 +10,67 @@ export interface ModalProps {
   className?: string;
   /** Muestra el pie con botón "Cerrar". Por defecto oculto: usa un icono X en la cabecera. */
   mostrarCerrar?: boolean;
+  /** Ancho máximo del diálogo. */
+  size?: "md" | "lg" | "xl";
 }
 
-export function Modal({ open, onClose, title, children, className, mostrarCerrar = false }: ModalProps) {
-  const handleKeyDown = useCallback(
-    (event: KeyboardEvent) => {
-      if (event.key === "Escape") {
-        onClose();
-      }
-    },
-    [onClose],
-  );
+const SIZE_CLASS = { md: "max-w-md", lg: "max-w-xl", xl: "max-w-3xl" } as const;
+const FOCUSABLE =
+  'a[href],button:not([disabled]),input:not([disabled]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"])';
+
+export function Modal({ open, onClose, title, children, className, mostrarCerrar = false, size = "md" }: ModalProps) {
+  const titleId = useId();
+  const dialogRef = useRef<HTMLDivElement>(null);
+  const onCloseRef = useRef(onClose);
+  useEffect(() => {
+    onCloseRef.current = onClose;
+  });
+
+  const handleKeyDown = useCallback((event: KeyboardEvent) => {
+    if (event.key === "Escape") {
+      onCloseRef.current();
+      return;
+    }
+    if (event.key !== "Tab") return;
+    const root = dialogRef.current;
+    if (!root) return;
+    const items = Array.from(root.querySelectorAll<HTMLElement>(FOCUSABLE));
+    if (items.length === 0) {
+      event.preventDefault();
+      return;
+    }
+    const first = items[0]!;
+    const last = items[items.length - 1]!;
+    const active = document.activeElement;
+    if (!root.contains(active)) {
+      event.preventDefault();
+      first.focus();
+    } else if (event.shiftKey && active === first) {
+      event.preventDefault();
+      last.focus();
+    } else if (!event.shiftKey && active === last) {
+      event.preventDefault();
+      first.focus();
+    }
+  }, []);
 
   useEffect(() => {
     if (!open) return;
+    const previo = document.activeElement as HTMLElement | null;
+    const overflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
     document.addEventListener("keydown", handleKeyDown);
+    const raf = requestAnimationFrame(() => {
+      const root = dialogRef.current;
+      if (root && !root.contains(document.activeElement)) {
+        (root.querySelector<HTMLElement>("[data-autofocus]") ?? root.querySelector<HTMLElement>(FOCUSABLE) ?? root).focus();
+      }
+    });
     return () => {
+      cancelAnimationFrame(raf);
       document.removeEventListener("keydown", handleKeyDown);
+      document.body.style.overflow = overflow;
+      if (previo && document.contains(previo)) previo.focus();
     };
   }, [open, handleKeyDown]);
 
@@ -44,18 +88,20 @@ export function Modal({ open, onClose, title, children, className, mostrarCerrar
           aria-hidden="true"
         />
         <div
-          className="relative mx-4 w-full max-w-md p-2"
+          ref={dialogRef}
+          tabIndex={-1}
+          className={`relative mx-4 w-full ${SIZE_CLASS[size]} p-2 outline-none`}
           role="dialog"
           aria-modal="true"
-          aria-labelledby={title ? "modal-title" : undefined}
+          aria-labelledby={title ? titleId : undefined}
           onClick={(e) => e.stopPropagation()}
         >
           <div
-            className={`bg-surface border-outline-variant rounded-xl border shadow-2xl ${className ?? ""}`}
+            className={`bg-surface border-outline-variant max-h-[calc(100dvh-2rem)] overflow-y-auto rounded-xl border shadow-2xl ${className ?? ""}`}
           >
             <div className="border-outline-variant flex items-center justify-between gap-4 border-b px-6 py-4">
               {title ? (
-                <h2 id="modal-title" className="text-on-surface text-lg font-bold tracking-tight">
+                <h2 id={titleId} className="text-on-surface text-lg font-bold tracking-tight">
                   {title}
                 </h2>
               ) : (

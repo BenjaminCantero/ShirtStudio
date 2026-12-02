@@ -5,10 +5,11 @@ import { useSession } from "@/app/providers";
 import { useToast } from "@/components/ui/Toast";
 import { plantillaPorSlug, type Plantilla } from "@/lib/plantillas";
 import { BottomSheet } from "./BottomSheet";
-import { ControlsPanel, validarLogo, type LogoSlot, type Logos } from "./ControlsPanel";
+import { ControlsPanel, validarLogo, type LogoSlot, type Logos, type TabId } from "./ControlsPanel";
 import { EditorToolbar } from "./EditorToolbar";
 import { EditorViewer } from "./EditorViewer";
 import { InspectorPanel } from "./InspectorPanel";
+import { useReducedMotion } from "@/components/motion/useReducedMotion";
 import { TemplatePicker } from "./TemplatePicker";
 import { useDisenoEditor } from "./useDisenoEditor";
 
@@ -70,6 +71,9 @@ function Editor({ plantilla }: { plantilla: Plantilla }) {
   const [avisoLogin, setAvisoLogin] = useState(false);
   const [exportando, setExportando] = useState(false);
   const [logos, setLogos] = useState<Logos>({});
+  const [tab, setTab] = useState<TabId>("color");
+  const [autoGiro, setAutoGiro] = useState(false);
+  const reduced = useReducedMotion();
 
   // Libera las URLs de vista previa al salir.
   const logosRef = useRef(logos);
@@ -137,7 +141,7 @@ function Editor({ plantilla }: { plantilla: Plantilla }) {
   const loginHref = `/iniciar-sesion?next=${encodeURIComponent(`/editor?model=${plantilla.slug}`)}`;
 
   const controles = (
-    <ControlsPanel editor={editor} plantilla={plantilla} logos={logos} onLogo={onLogo} />
+    <ControlsPanel editor={editor} plantilla={plantilla} logos={logos} onLogo={onLogo} tab={tab} onTab={setTab} />
   );
   const inspector = (
     <InspectorPanel
@@ -157,12 +161,14 @@ function Editor({ plantilla }: { plantilla: Plantilla }) {
       ref={visorRef}
       editor={editor}
       plantilla={plantilla}
-      puedeMostrarShort={plantilla.tipo === "conjunto"}
+      autoGiro={autoGiro}
+      onAutoGiro={setAutoGiro}
+      onIrATab={setTab}
     />
   );
 
   return (
-    <div className="flex h-[calc(100dvh-3.5rem)] min-h-0 flex-col">
+    <div className="flex h-[calc(100dvh-var(--nav-h))] min-h-0 flex-col">
       <EditorToolbar
         nombreDiseno={nombreDiseno}
         onNombreDiseno={setNombreDiseno}
@@ -171,9 +177,15 @@ function Editor({ plantilla }: { plantilla: Plantilla }) {
         puedeRehacer={editor.puedeRehacer}
         onUndo={editor.undo}
         onRedo={editor.redo}
+        autoGiro={autoGiro}
+        onAutoGiro={setAutoGiro}
+        autoGiroBloqueado={reduced}
+        puedeMostrarShort={plantilla.tipo === "conjunto"}
+        mostrarShort={editor.mostrarShort}
+        onMostrarShort={editor.setMostrarShort}
       />
       {esEscritorio ? (
-        <div className="grid min-h-0 flex-1 grid-cols-[20rem_minmax(0,1fr)_19rem]">
+        <div className="grid min-h-0 flex-1 grid-cols-[21rem_minmax(0,1fr)_20rem]">
           <aside
             aria-label="Herramientas"
             className="bg-surface border-outline-variant flex min-h-0 flex-col border-r"

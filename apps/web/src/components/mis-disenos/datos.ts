@@ -75,3 +75,15 @@ export function haceTexto(min: number): string {
   if (d < 30) return `Modificado hace ${plural(d, "día")}`;
   return `Modificado hace ${plural(Math.floor(d / 30), "mes")}`;
 }
+
+/** Versión corta para tablas: "hace 3 días". */
+export function haceCorto(min: number): string {
+  return haceTexto(min).replace("Modificado h", "H");
+}
+
+export const PATRON_LABEL: Record<KitPatron, string> = {
+  solido: "Sólido",
+  franjas: "Franjas",
+  bandas: "Banda",
+  hex: "Hexágonos",
+};

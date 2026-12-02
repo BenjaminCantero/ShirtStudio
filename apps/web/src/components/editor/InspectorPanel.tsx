@@ -2,10 +2,12 @@
 
 import Link from "next/link";
 import { Button } from "@/components/ui/Button";
+import { Chip } from "@/components/ui/Chip";
 import { MonoLabel } from "@/components/ui/MonoLabel";
 import type { Plantilla } from "@/lib/plantillas";
 import type { Logos } from "./ControlsPanel";
 import { LayersPanel, type Layer } from "./LayersPanel";
+import { Ico } from "./icons";
 import type { Diseno } from "./useDisenoEditor";
 
 const TIPO = { conjunto: "Conjunto", camiseta: "Camiseta", short: "Short" } as const;
@@ -23,7 +25,7 @@ function Dato({ k, v }: { k: string; v: string }) {
 
 function Seccion({ titulo, children }: { titulo: string; children: React.ReactNode }) {
   return (
-    <section className="border-outline-variant border-b p-4 last:border-b-0">
+    <section className="border-outline-variant border-b p-4">
       <MonoLabel as="h3" className="mb-2 block">
         {titulo}
       </MonoLabel>
@@ -86,51 +88,52 @@ export function InspectorPanel({
 
   return (
     <div className="flex flex-col">
-      <Seccion titulo="Plantilla">
-        <p className="text-on-surface text-sm font-semibold">{plantilla.nombre}</p>
-        <dl className="divide-outline-variant mt-1 divide-y">
-          <Dato k="Tipo" v={TIPO[plantilla.tipo]} />
-          <Dato k="Cuello" v={CUELLO[plantilla.cuello]} />
-          <Dato k="Manga" v={MANGA[plantilla.manga]} />
-        </dl>
-      </Seccion>
+      <section className="border-outline-variant border-b p-4">
+        <div className="gradient-border bg-surface-lowest rounded-xl p-3.5">
+          <div className="flex items-center justify-between gap-2">
+            <MonoLabel>Plantilla base</MonoLabel>
+            <Chip tone="tertiary">Lista</Chip>
+          </div>
+          <p className="text-on-surface mt-2 text-base font-semibold">{plantilla.nombre}</p>
+          <dl className="divide-outline-variant mt-1 divide-y">
+            <Dato k="Tipo" v={TIPO[plantilla.tipo]} />
+            <Dato k="Cuello" v={CUELLO[plantilla.cuello]} />
+            <Dato k="Manga" v={MANGA[plantilla.manga]} />
+          </dl>
+        </div>
+      </section>
 
       <Seccion titulo="Capas">
         <LayersPanel layers={capas} />
       </Seccion>
 
-      <Seccion titulo="Guardar y exportar">
-        <div className="flex flex-col gap-2">
-          <Button onClick={onGuardar}>Guardar en Mis diseños</Button>
-          <p aria-live="polite" className="text-on-surface-variant text-xs empty:hidden">
-            {!haySesion && avisoLogin ? (
-              <>
-                Necesitas una cuenta para guardar.{" "}
-                <Link href={loginHref} className="text-primary underline underline-offset-2">
-                  Iniciar sesión
-                </Link>
-              </>
-            ) : null}
-          </p>
-          <Button variant="secondary" onClick={onExportPng} loading={exportando}>
-            Exportar PNG
-          </Button>
-          <span title="Próximamente" className="block">
-            <Button
-              variant="secondary"
-              disabled
-              aria-describedby="pdf-prox"
-              className="w-full"
-              // TODO: exportar PDF (ficha del diseño) cuando exista el generador.
-            >
-              Exportar PDF
-            </Button>
-            <span id="pdf-prox" className="sr-only">
-              Próximamente
-            </span>
-          </span>
-        </div>
-      </Seccion>
+      <section className="flex flex-col gap-3 p-4">
+        <Button variant="secondary" onClick={onGuardar} className="w-full">
+          <Ico name="save" />
+          Guardar en Mis diseños
+        </Button>
+        <p aria-live="polite" className="text-on-surface-variant text-xs empty:hidden">
+          {!haySesion && avisoLogin ? (
+            <>
+              Necesitas una cuenta para guardar.{" "}
+              <Link href={loginHref} className="text-primary underline underline-offset-2">
+                Iniciar sesión
+              </Link>
+            </>
+          ) : null}
+        </p>
+        <Button variant="glow" size="lg" onClick={onExportPng} loading={exportando} className="w-full font-bold uppercase">
+          {!exportando && <Ico name="download" />}
+          Exportar PNG
+        </Button>
+        <p className="text-on-surface-variant text-center text-xs">Imagen de la vista actual, a doble resolución.</p>
+        <p
+          className="text-on-surface-variant/70 cursor-not-allowed text-center font-mono text-[11px] tracking-[0.06em]"
+          aria-disabled="true"
+        >
+          Exportar PDF (próximamente)
+        </p>
+      </section>
     </div>
   );
 }

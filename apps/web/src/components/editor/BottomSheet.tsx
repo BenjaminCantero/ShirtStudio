@@ -18,7 +18,7 @@ export function BottomSheet({ label = "Herramientas", children, className }: Bot
   return (
     <section
       aria-label={label}
-      className={`bg-surface border-outline-variant flex shrink-0 flex-col rounded-t-2xl border-t transition-[max-height] duration-200 motion-reduce:transition-none ${expanded ? "max-h-[55%]" : "max-h-14"} ${className ?? ""}`}
+      className={`bg-surface border-outline-variant flex shrink-0 flex-col rounded-t-2xl border-t transition-[max-height] duration-200 motion-reduce:transition-none ${expanded ? "max-h-[40%]" : "max-h-14"} ${className ?? ""}`}
     >
       <button
         type="button"

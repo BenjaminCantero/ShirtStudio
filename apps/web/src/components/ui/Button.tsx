@@ -1,8 +1,9 @@
 import type { ButtonHTMLAttributes } from "react";
+import { buttonClasses, type ButtonSize, type ButtonVariant } from "./buttonStyles";
 
 export interface ButtonProps extends Omit<ButtonHTMLAttributes<HTMLButtonElement>, "size"> {
-  variant?: "primary" | "secondary" | "ghost" | "danger";
-  size?: "sm" | "md";
+  variant?: ButtonVariant;
+  size?: ButtonSize;
   loading?: boolean;
   className?: string;
 }
@@ -19,32 +20,13 @@ export function Button({
 }: ButtonProps) {
   const isDisabled = disabled || loading;
 
-  const base =
-    "inline-flex items-center justify-center rounded-lg font-semibold transition-colors disabled:opacity-50 disabled:pointer-events-none disabled:cursor-not-allowed";
-
-  const variants = {
-    primary:
-      "bg-primary text-on-primary hover:bg-primary-strong active:bg-primary-strong",
-    secondary:
-      "bg-transparent text-on-surface border border-outline hover:bg-surface-high hover:border-outline-strong active:bg-surface-highest",
-    ghost:
-      "bg-transparent text-on-surface-variant hover:bg-surface-high hover:text-on-surface active:bg-surface-highest",
-    danger:
-      "bg-transparent text-error-fg border border-error/50 hover:bg-error/10 active:bg-error/20",
-  };
-
-  const sizes = {
-    sm: "px-3 py-1.5 text-xs",
-    md: "px-4 py-2 text-sm",
-  };
-
   return (
     <button
       type="button"
       disabled={isDisabled}
       onClick={onClick}
       aria-busy={loading || undefined}
-      className={`${base} ${variants[variant]} ${sizes[size]} ${className ?? ""}`}
+      className={`${buttonClasses(variant, size)} ${className ?? ""}`}
       {...props}
     >
       {loading && (

@@ -17,7 +17,7 @@ export default async function CatalogoPage({
   const params = await searchParams;
 
   return (
-    <main className="mx-auto w-full max-w-7xl px-4 pb-16 pt-8 sm:px-6 sm:pt-12 lg:px-8">
+    <main className="w-full">
       <CatalogoView
         plantillas={PLANTILLAS}
         estadoInicial={estadoDeParam(params.estado)}

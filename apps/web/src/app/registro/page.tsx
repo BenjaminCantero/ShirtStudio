@@ -2,8 +2,7 @@
 
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
-import { MonoLabel } from "@/components/ui/MonoLabel";
-import { Panel } from "@/components/ui/Panel";
+import { AuthShell } from "@/components/cuenta/AuthShell";
 import Link from "next/link";
 import { useState } from "react";
 import { useToast } from "@/components/ui/Toast";
@@ -33,11 +32,8 @@ export default function RegistroPage() {
   const hayError = Boolean(errores.nombre || errores.correo || errores.password);
 
   return (
-    <main className="flex min-h-[calc(100vh-4rem)] items-center justify-center px-4 py-12 sm:px-6 lg:px-8">
-      <div className="w-full max-w-md">
-        <Panel padded>
-          <MonoLabel className="mb-2 block">Cuenta</MonoLabel>
-          <h1 className="text-on-surface mb-2 text-2xl font-extrabold tracking-[-0.02em]">
+    <AuthShell hud="CUENTA // NUEVA">
+          <h1 className="text-on-surface mb-2 text-3xl font-black tracking-tight uppercase leading-[1.05]">
             Crear cuenta
           </h1>
           <p className="text-on-surface-variant mb-6 text-sm">
@@ -86,7 +82,7 @@ export default function RegistroPage() {
               error={errores.password}
               className="text-base"
             />
-            <Button variant="primary" type="submit" className="w-full">
+            <Button variant="glow" size="lg" type="submit" className="w-full">
               Crear cuenta
             </Button>
           </form>
@@ -97,8 +93,6 @@ export default function RegistroPage() {
               Iniciar sesión
             </Link>
           </p>
-        </Panel>
-      </div>
-    </main>
+    </AuthShell>
   );
 }

@@ -1,86 +1,386 @@
 "use client";
 
-import { forwardRef, useState } from "react";
-import type { KitVista } from "@/components/kit/KitPreview";
-import type { Plantilla } from "@/lib/plantillas";
+import { forwardRef, useCallback, useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
+import { KitPreview, type KitPatron } from "@/components/kit/KitPreview";
+import { useReducedMotion } from "@/components/motion/useReducedMotion";
 import { Slider } from "@/components/ui/Slider";
-import { CanvasWrapper } from "./CanvasWrapper";
+import type { Plantilla } from "@/lib/plantillas";
+import { Ico } from "./icons";
 import type { DisenoEditor } from "./useDisenoEditor";
+import type { TabId } from "./ControlsPanel";
 
-const VISTAS: { id: KitVista; label: string }[] = [
-  { id: "frente", label: "Frente" },
-  { id: "espalda", label: "Espalda" },
+const VISTAS = [
+  { id: "frente", label: "Frente", short: "Frente", angle: 0 },
+  { id: "espalda", label: "Espalda", short: "Espalda", angle: 180 },
+  { id: "izq", label: "Manga izq", short: "M. izq", angle: -60 },
+  { id: "der", label: "Manga der", short: "M. der", angle: 60 },
+] as const;
+type VistaId = (typeof VISTAS)[number]["id"] | "libre";
+
+const MODO: Record<string, string> = { frente: "FRENTE", espalda: "ESPALDA", izq: "MANGA IZQ", der: "MANGA DER" };
+const ESTILOS: { id: KitPatron; label: string }[] = [
+  { id: "solido", label: "Sólido" },
+  { id: "franjas", label: "Franjas" },
+  { id: "bandas", label: "Banda" },
+  { id: "hex", label: "Hex" },
 ];
+const AUTO_SPEED = 20;
 
-export const EditorViewer = forwardRef<
-  HTMLDivElement,
-  { editor: DisenoEditor; plantilla: Plantilla; puedeMostrarShort: boolean }
->(function EditorViewer({ editor, plantilla, puedeMostrarShort }, ref) {
+const norm = (a: number) => ((a % 360) + 360) % 360;
+const shortest = (d: number) => ((((d + 180) % 360) + 360) % 360) - 180;
+
+function vistaTexto(a: number) {
+  const n = norm(a);
+  const d = Math.min(n, 360 - n, Math.abs(n - 180));
+  if (d < 8) return n > 90 && n < 270 ? "TRASERA" : "FRONTAL";
+  return "3/4";
+}
+
+export interface EditorViewerProps {
+  editor: DisenoEditor;
+  plantilla: Plantilla;
+  autoGiro: boolean;
+  /** El usuario tomó el control (arrastre, vista fija): apaga el giro automático. */
+  onAutoGiro: (v: boolean) => void;
+  onIrATab: (tab: TabId) => void;
+}
+
+/**
+ * Visor del editor: kit con giro 3D CSS por ángulo (drag, vistas, auto), HUD y hotspots.
+ * TODO T09: punto de enchufe para R3F (reemplazar KitPreview/giro CSS por <Canvas> manteniendo este contenedor y los HUD/hotspots).
+ * El ref apunta al contenedor del kit (su único <svg> es el que se exporta a PNG).
+ */
+export const EditorViewer = forwardRef<HTMLDivElement, EditorViewerProps>(function EditorViewer(
+  { editor, plantilla, autoGiro, onAutoGiro, onIrATab },
+  kitRef,
+) {
+  const reduced = useReducedMotion();
   const [zoom, setZoom] = useState(100);
+  const [vistaSel, setVistaSel] = useState<VistaId>("frente");
   const { diseno } = editor;
+  const auto = autoGiro && !reduced;
+
+  const rotRef = useRef<HTMLDivElement>(null);
+  const modoRef = useRef<HTMLSpanElement>(null);
+  const vistaRef = useRef<HTMLSpanElement>(null);
+  const stageRef = useRef<HTMLDivElement>(null);
+  const cbRef = useRef({ setVista: editor.setVista, onAutoGiro });
+  const s = useRef({
+    ang: 0,
+    target: null as number | null,
+    auto: false,
+    drag: false,
+    visible: true,
+    reduced: false,
+    running: false,
+    last: 0,
+    lastX: 0,
+    back: false,
+    sel: "frente",
+  });
+  const kickRef = useRef<() => void>(() => {});
+
+  useEffect(() => {
+    cbRef.current = { setVista: editor.setVista, onAutoGiro };
+  }, [editor.setVista, onAutoGiro]);
+
+  const apply = useCallback(() => {
+    const st = s.current;
+    const a = norm(st.ang);
+    const back = a > 90 && a < 270;
+    const rot = back ? a - 180 : a <= 90 ? a : a - 360;
+    const el = rotRef.current;
+    if (el) {
+      el.style.transform = `rotateY(${rot.toFixed(2)}deg)`;
+      el.style.filter = `brightness(${(1 - 0.4 * Math.abs(Math.sin((rot * Math.PI) / 180))).toFixed(3)})`;
+    }
+    if (modoRef.current) modoRef.current.textContent = MODO[st.sel] ?? "LIBRE";
+    if (vistaRef.current) vistaRef.current.textContent = vistaTexto(a);
+    if (back !== st.back) {
+      st.back = back;
+      cbRef.current.setVista(back ? "espalda" : "frente");
+    }
+  }, []);
+
+  useEffect(() => {
+    s.current.auto = auto;
+    s.current.reduced = reduced;
+    if (auto) {
+      s.current.target = null;
+      s.current.sel = "libre";
+    }
+    kickRef.current();
+  }, [auto, reduced]);
+
+  useEffect(() => {
+    const st = s.current;
+    const tick = (t: number) => {
+      const dt = Math.min(0.05, (t - st.last) / 1000);
+      st.last = t;
+      if (!st.drag) {
+        if (st.target !== null) {
+          const d = shortest(st.target - st.ang);
+          if (Math.abs(d) < 0.15) {
+            st.ang = st.target;
+            st.target = null;
+          } else st.ang += d * Math.min(1, dt * 6);
+        } else if (st.auto) st.ang += dt * AUTO_SPEED;
+      }
+      apply();
+      if (st.visible && !st.drag && (st.target !== null || st.auto)) requestAnimationFrame(tick);
+      else st.running = false;
+    };
+    kickRef.current = () => {
+      if (st.running || !st.visible) return;
+      if (st.drag || (st.target === null && !st.auto)) return;
+      st.running = true;
+      st.last = performance.now();
+      requestAnimationFrame(tick);
+    };
+    const io = new IntersectionObserver(([e]) => {
+      st.visible = Boolean(e?.isIntersecting);
+      kickRef.current();
+    });
+    if (stageRef.current) io.observe(stageRef.current);
+    apply();
+    kickRef.current();
+    return () => {
+      io.disconnect();
+      st.visible = false;
+    };
+  }, [apply]);
+
+  const sel = (id: VistaId) => {
+    s.current.sel = id;
+    setVistaSel(id);
+  };
+
+  const goTo = (angle: number, id: VistaId) => {
+    const st = s.current;
+    cbRef.current.onAutoGiro(false);
+    st.auto = false;
+    sel(id);
+    if (st.reduced) {
+      st.target = null;
+      st.ang = angle;
+      apply();
+    } else {
+      // Gira por el camino corto desde el ángulo actual.
+      st.target = st.ang + shortest(angle - st.ang);
+      kickRef.current();
+    }
+  };
+
+  const onPointerDown = (e: PointerEvent<HTMLDivElement>) => {
+    const st = s.current;
+    st.drag = true;
+    st.target = null;
+    st.lastX = e.clientX;
+    e.currentTarget.setPointerCapture(e.pointerId);
+    cbRef.current.onAutoGiro(false);
+    st.auto = false;
+    sel("libre");
+  };
+  const onPointerMove = (e: PointerEvent<HTMLDivElement>) => {
+    const st = s.current;
+    if (!st.drag) return;
+    st.ang += (e.clientX - st.lastX) * 0.6;
+    st.lastX = e.clientX;
+    apply();
+  };
+  const onPointerUp = () => {
+    s.current.drag = false;
+    kickRef.current();
+  };
+  const onKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
+    const st = s.current;
+    let t: number;
+    if (e.key === "ArrowLeft") t = Math.round(st.ang / 15) * 15 - 15;
+    else if (e.key === "ArrowRight") t = Math.round(st.ang / 15) * 15 + 15;
+    else if (e.key === "Home") t = 0;
+    else if (e.key === "End") t = 180;
+    else return;
+    e.preventDefault();
+    goTo(t, e.key === "Home" ? "frente" : e.key === "End" ? "espalda" : "libre");
+  };
+
+  const mostrarShort = plantilla.tipo === "short" ? false : editor.mostrarShort;
+  const alto = mostrarShort ? 490 : 340;
+  const frente = editor.vista === "frente";
+  const soloShort = plantilla.tipo === "short";
+  const pct = (y: number) => `${(((y - 10) / alto) * 100).toFixed(1)}%`;
 
   return (
-    <div className="relative flex h-full min-h-0 flex-col bg-[radial-gradient(ellipse_at_center,var(--color-surface-high)_0%,var(--color-background)_70%)]">
-      <div className="flex flex-wrap items-center justify-between gap-2 px-3 pt-3 sm:px-4">
+    <div className="bg-surface-lowest relative flex h-full min-h-0 flex-col overflow-hidden">
+      {/* Área de giro */}
+      <div
+        ref={stageRef}
+        role="group"
+        aria-roledescription="visor 3D"
+        aria-label="Kit en 3D. Arrastra o usa las flechas izquierda y derecha para girar."
+        tabIndex={0}
+        onPointerDown={onPointerDown}
+        onPointerMove={onPointerMove}
+        onPointerUp={onPointerUp}
+        onPointerCancel={onPointerUp}
+        onKeyDown={onKeyDown}
+        className="group/stage relative min-h-0 flex-1 cursor-grab touch-pan-y overflow-hidden select-none focus-visible:outline-offset-[-3px] active:cursor-grabbing"
+      >
         <div
-          role="group"
-          aria-label="Vista"
-          className="bg-surface-lowest border-outline-variant flex rounded-lg border p-0.5"
-        >
-          {VISTAS.map((v) => (
-            <button
-              key={v.id}
-              type="button"
-              aria-pressed={editor.vista === v.id}
-              onClick={() => editor.setVista(v.id)}
-              className={`rounded-md px-3 py-1.5 text-sm font-medium transition-colors ${
-                editor.vista === v.id
-                  ? "bg-surface-highest text-on-surface"
-                  : "text-on-surface-variant hover:text-on-surface"
-              }`}
-            >
-              {v.label}
-            </button>
-          ))}
-        </div>
-        {puedeMostrarShort && (
-          <label className="text-on-surface-variant flex cursor-pointer items-center gap-2 text-sm">
-            <input
-              type="checkbox"
-              checked={editor.mostrarShort}
-              onChange={(e) => editor.setMostrarShort(e.target.checked)}
-              className="accent-primary h-4 w-4"
-            />
-            Mostrar short
-          </label>
-        )}
-      </div>
-
-      <div className="min-h-0 flex-1 p-4 sm:p-6">
-        <CanvasWrapper
-          ref={ref}
-          colores={diseno.colores}
-          patron={diseno.patron}
-          numero={diseno.numero}
-          nombre={diseno.nombre}
-          vista={editor.vista}
-          mostrarShort={editor.mostrarShort}
-          manga={plantilla.manga}
-          cuello={plantilla.cuello}
-          soloShort={plantilla.tipo === "short"}
-          zoom={zoom / 100}
+          className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_center,var(--color-surface-high)_0%,var(--color-surface-lowest)_72%)]"
+          aria-hidden="true"
         />
+        <div className="bg-dots-primary absolute inset-0 opacity-30" aria-hidden="true" />
+        <div
+          className="pointer-events-none absolute top-1/2 left-1/2 h-72 w-72 -translate-x-1/2 -translate-y-1/2 rounded-full opacity-25 blur-[110px] transition-colors duration-700"
+          style={{ backgroundColor: diseno.colores.cuerpo }}
+          aria-hidden="true"
+        />
+        <div className="bg-tertiary/10 pointer-events-none absolute -right-10 -bottom-10 h-56 w-56 rounded-full blur-[100px]" aria-hidden="true" />
+
+        {/* HUD superior */}
+        <div className="pointer-events-none absolute inset-x-0 top-0 z-10 flex items-start justify-center gap-2 p-3 sm:justify-between sm:p-4">
+          <div className="bg-surface-high/80 border-outline-variant hidden rounded-lg border px-3 py-2 font-mono sm:block text-[11px] leading-5 tracking-[0.06em] backdrop-blur-md">
+            <div className="text-on-surface-variant">
+              MODO: <span ref={modoRef} className="text-primary font-semibold">FRENTE</span>
+            </div>
+            <div className="text-on-surface-variant">
+              VISTA: <span ref={vistaRef} className="text-tertiary font-semibold">FRONTAL</span>
+            </div>
+          </div>
+          <div
+            role="group"
+            aria-label="Estilo del kit"
+            className="bg-surface-high/80 border-outline-variant pointer-events-auto flex rounded-lg border p-1 font-mono text-[11px] backdrop-blur-md"
+            onPointerDown={(e) => e.stopPropagation()}
+          >
+            {ESTILOS.map((p) => (
+              <button
+                key={p.id}
+                type="button"
+                aria-pressed={diseno.patron === p.id}
+                onClick={() => editor.setPatron(p.id)}
+                className={`rounded-md px-2 py-1.5 tracking-wider transition-colors sm:px-2.5 ${
+                  diseno.patron === p.id ? "bg-surface-highest text-primary font-bold" : "text-on-surface-variant hover:text-on-surface"
+                }`}
+              >
+                {p.label}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <div className="absolute inset-x-0 top-[16%] bottom-[9%] sm:top-[14%] flex items-center justify-center [perspective:1100px]">
+          <div
+            className="motion-safe:animate-float h-full max-w-full transition-transform duration-150 motion-reduce:transition-none"
+            style={{ aspectRatio: soloShort ? "300 / 240" : `400 / ${alto}`, transform: `scale(${zoom / 100})` }}
+          >
+            <div ref={rotRef} className="relative h-full w-full will-change-transform [transform-style:preserve-3d]">
+              <div ref={kitRef} className="h-full w-full">
+                <KitPreview
+                  className="h-full w-full"
+                  colorCuerpo={diseno.colores.cuerpo}
+                  colorMangas={diseno.colores.mangas}
+                  colorVivos={diseno.colores.vivos}
+                  colorShort={diseno.colores.short}
+                  patron={diseno.patron}
+                  numero={diseno.numero}
+                  nombre={diseno.nombre}
+                  cuello={plantilla.cuello}
+                  manga={plantilla.manga}
+                  vista={editor.vista}
+                  mostrarShort={mostrarShort}
+                  soloShort={soloShort}
+                />
+              </div>
+              {!soloShort && frente && (
+                <Hotspot n={1} tone="primary" style={{ left: "38.8%", top: pct(124) }} title="Escudo" text="Pecho izquierdo" onClick={() => onIrATab("logos")} />
+              )}
+              {!soloShort && !frente && (
+                <Hotspot n={2} tone="tertiary" style={{ left: "50%", top: pct(172) }} title="Dorsal" text={`#${diseno.numero || "–"}${diseno.nombre ? ` ${diseno.nombre.toUpperCase()}` : ""}`} onClick={() => onIrATab("dorsal")} />
+              )}
+            </div>
+          </div>
+        </div>
+
+        <div className="animate-breathe pointer-events-none absolute bottom-[7%] left-1/2 h-5 w-[40%] -translate-x-1/2 rounded-[50%] bg-black blur-md" aria-hidden="true" />
+        <span className="text-on-surface-variant/80 pointer-events-none absolute bottom-2 left-4 hidden font-mono text-[11px] tracking-[0.08em] transition-opacity group-active/stage:opacity-0 sm:block">
+          Arrastra para girar
+        </span>
       </div>
 
-      <label className="flex items-center justify-center gap-3 px-4 pb-3">
-        <span className="text-on-surface-variant font-mono text-[11px] uppercase tracking-[0.08em]">
-          Zoom
-        </span>
-        <span className="w-40">
-          <Slider value={zoom} onValueChange={setZoom} min={50} max={150} step={5} />
-        </span>
-        <output className="text-on-surface w-10 font-mono text-xs">{zoom}%</output>
-      </label>
+      {/* Barra inferior: vistas + zoom */}
+      <div className="bg-surface-high/80 border-outline-variant flex shrink-0 flex-wrap items-center justify-center gap-x-6 gap-y-2 border-t px-3 py-2.5 backdrop-blur-md">
+        <div role="group" aria-label="Vista de la prenda" className="bg-surface-lowest flex rounded-lg p-1 font-mono text-[11px]">
+          {VISTAS.map((v) => {
+            const on = !auto && vistaSel === v.id;
+            return (
+              <button
+                key={v.id}
+                type="button"
+                aria-pressed={on}
+                onClick={() => goTo(v.angle, v.id)}
+                className={`rounded-md px-2.5 py-1.5 tracking-wider transition-colors sm:px-3 ${
+                  on ? "bg-surface-highest text-primary font-bold" : "text-on-surface-variant hover:text-on-surface"
+                }`}
+              >
+                <span className="sm:hidden">{v.short}</span>
+                <span className="hidden sm:inline">{v.label}</span>
+              </button>
+            );
+          })}
+        </div>
+        <label className="hidden items-center gap-3 sm:flex">
+          <Ico name="zoom" className="text-on-surface-variant h-4 w-4" />
+          <span className="sr-only">Zoom</span>
+          <span className="w-36">
+            <Slider value={zoom} onValueChange={setZoom} min={50} max={150} step={5} />
+          </span>
+          <output className="text-on-surface w-10 font-mono text-xs">{zoom}%</output>
+        </label>
+      </div>
     </div>
   );
 });
+
+function Hotspot({
+  n,
+  tone,
+  title,
+  text,
+  style,
+  onClick,
+}: {
+  n: number;
+  tone: "primary" | "tertiary";
+  title: string;
+  text: string;
+  style: React.CSSProperties;
+  onClick: () => void;
+}) {
+  const c =
+    tone === "primary"
+      ? { ping: "bg-primary/30", dot: "bg-primary", t: "text-primary" }
+      : { ping: "bg-tertiary/30", dot: "bg-tertiary", t: "text-tertiary" };
+  return (
+    <button
+      type="button"
+      onPointerDown={(e) => e.stopPropagation()}
+      onClick={onClick}
+      aria-label={`${title}: ${text}. Editar`}
+      className="group/pin absolute z-10 -translate-x-1/2 -translate-y-1/2 rounded-full p-2"
+      style={style}
+    >
+      <span className="relative flex h-6 w-6 items-center justify-center">
+        <span className={`absolute h-9 w-9 animate-ping rounded-full ${c.ping}`} aria-hidden="true" />
+        <span className={`text-on-primary relative flex h-6 w-6 items-center justify-center rounded-full font-mono text-[11px] font-bold shadow-lg ${c.dot}`}>
+          {n}
+        </span>
+      </span>
+      <span className="bg-surface-highest border-outline-variant pointer-events-none absolute top-full left-1/2 z-20 mt-1 hidden -translate-x-1/2 flex-col rounded-lg border px-3 py-1.5 text-left font-mono text-[11px] whitespace-nowrap shadow-xl group-hover/pin:flex group-focus-visible/pin:flex">
+        <span className={`${c.t} font-semibold`}>{title}</span>
+        <span className="text-on-surface-variant">{text}</span>
+      </span>
+    </button>
+  );
+}

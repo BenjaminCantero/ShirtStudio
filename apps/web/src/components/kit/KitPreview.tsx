@@ -82,7 +82,7 @@ export function KitPreview({
   return (
     <svg
       viewBox={viewBox}
-      className={className}
+      className={`kit-svg ${className ?? ""}`}
       role="img"
       aria-label={
         title ??

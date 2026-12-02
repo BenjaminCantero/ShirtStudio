@@ -2,8 +2,7 @@
 
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
-import { MonoLabel } from "@/components/ui/MonoLabel";
-import { Panel } from "@/components/ui/Panel";
+import { AuthShell } from "@/components/cuenta/AuthShell";
 import Link from "next/link";
 import { useState } from "react";
 import { useToast } from "@/components/ui/Toast";
@@ -29,11 +28,8 @@ export default function IniciarSesionPage() {
   const hayError = Boolean(errores.correo || errores.password);
 
   return (
-    <main className="flex min-h-[calc(100vh-4rem)] items-center justify-center px-4 py-12 sm:px-6 lg:px-8">
-      <div className="w-full max-w-md">
-        <Panel padded>
-          <MonoLabel className="mb-2 block">Cuenta</MonoLabel>
-          <h1 className="text-on-surface mb-6 text-2xl font-extrabold tracking-[-0.02em]">
+    <AuthShell hud="CUENTA // ACCESO">
+          <h1 className="text-on-surface mb-6 text-3xl font-black tracking-tight uppercase leading-[1.05]">
             Iniciar sesión
           </h1>
 
@@ -78,7 +74,7 @@ export default function IniciarSesionPage() {
                 ¿Olvidaste tu contraseña?
               </Link>
             </div>
-            <Button variant="primary" type="submit" className="w-full">
+            <Button variant="glow" size="lg" type="submit" className="w-full">
               Iniciar sesión
             </Button>
           </form>
@@ -89,8 +85,6 @@ export default function IniciarSesionPage() {
               Crear cuenta
             </Link>
           </p>
-        </Panel>
-      </div>
-    </main>
+    </AuthShell>
   );
 }

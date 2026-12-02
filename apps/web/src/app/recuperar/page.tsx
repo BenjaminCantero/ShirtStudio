@@ -2,8 +2,8 @@
 
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
-import { MonoLabel } from "@/components/ui/MonoLabel";
-import { Panel } from "@/components/ui/Panel";
+import { AuthShell } from "@/components/cuenta/AuthShell";
+import { LinkButton } from "@/components/ui/LinkButton";
 import Link from "next/link";
 import { useState } from "react";
 
@@ -24,28 +24,22 @@ export default function RecuperarPage() {
   };
 
   return (
-    <main className="flex min-h-[calc(100vh-4rem)] items-center justify-center px-4 py-12 sm:px-6 lg:px-8">
-      <div className="w-full max-w-md">
-        <Panel padded>
-          <MonoLabel className="mb-2 block">Cuenta</MonoLabel>
+    <AuthShell hud="CUENTA // RECUPERAR">
           {sent ? (
             <div role="status">
-              <h1 className="text-on-surface mb-2 text-2xl font-extrabold tracking-[-0.02em]">
+              <h1 className="text-on-surface mb-2 text-3xl font-black tracking-tight uppercase leading-[1.05]">
                 Revisa tu correo
               </h1>
               <p className="text-on-surface-variant mb-6 text-sm">
                 Si la cuenta existe, recibirás un enlace para restablecer tu contraseña.
               </p>
-              <Link
-                href="/iniciar-sesion"
-                className="bg-primary text-on-primary hover:bg-primary-strong inline-flex w-full items-center justify-center rounded-lg px-4 py-2 text-sm font-semibold transition-colors"
-              >
+              <LinkButton href="/iniciar-sesion" variant="glow" size="lg" className="w-full">
                 Volver a iniciar sesión
-              </Link>
+              </LinkButton>
             </div>
           ) : (
             <>
-              <h1 className="text-on-surface mb-2 text-2xl font-extrabold tracking-[-0.02em]">
+              <h1 className="text-on-surface mb-2 text-3xl font-black tracking-tight uppercase leading-[1.05]">
                 Recuperar contraseña
               </h1>
               <p className="text-on-surface-variant mb-6 text-sm">
@@ -63,7 +57,7 @@ export default function RecuperarPage() {
                   error={error}
                   className="text-base"
                 />
-                <Button variant="primary" type="submit" className="w-full">
+                <Button variant="glow" size="lg" type="submit" className="w-full">
                   Enviar enlace
                 </Button>
               </form>
@@ -75,8 +69,6 @@ export default function RecuperarPage() {
               </p>
             </>
           )}
-        </Panel>
-      </div>
-    </main>
+    </AuthShell>
   );
 }

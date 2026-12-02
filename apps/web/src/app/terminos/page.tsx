@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Chip } from "@/components/ui/Chip";
-import { MonoLabel } from "@/components/ui/MonoLabel";
+import { Atmosfera, ChipHud } from "@/components/cuenta/Atmosfera";
 
 export const metadata: Metadata = { title: "Términos de uso | CreateShirt" };
 
@@ -35,9 +35,10 @@ const SECCIONES = [
 
 export default function TerminosPage() {
   return (
+    <Atmosfera>
     <main className="mx-auto w-full max-w-3xl px-4 pb-16 pt-10 sm:px-6 lg:px-8">
-      <MonoLabel className="mb-2 block">Legal</MonoLabel>
-      <h1 className="text-on-surface text-3xl font-extrabold tracking-[-0.02em]">Términos de uso</h1>
+      <ChipHud tone="primary">Legal // documento</ChipHud>
+      <h1 className="text-on-surface mt-5 text-4xl leading-[1.05] font-black tracking-tight uppercase sm:text-5xl">Términos de uso</h1>
       <div className="mt-4">
         <Chip tone="primary">Borrador pendiente de revisión legal</Chip>
       </div>
@@ -48,8 +49,8 @@ export default function TerminosPage() {
 
       <div className="mt-8 space-y-8">
         {SECCIONES.map((s) => (
-          <section key={s.titulo}>
-            <h2 className="text-on-surface mb-2 text-lg font-bold tracking-[-0.01em]">
+          <section key={s.titulo} className="border-outline-variant bg-surface/60 rounded-xl border border-l-2 border-l-primary p-5">
+            <h2 className="text-on-surface mb-2 text-lg font-black tracking-tight uppercase">
               {s.titulo}
             </h2>
             <p className="text-on-surface-variant max-w-prose text-base leading-relaxed">
@@ -70,5 +71,6 @@ export default function TerminosPage() {
         .
       </p>
     </main>
+    </Atmosfera>
   );
 }
