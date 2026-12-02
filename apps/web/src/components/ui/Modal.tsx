@@ -8,9 +8,11 @@ export interface ModalProps {
   title?: string;
   children?: ReactNode;
   className?: string;
+  /** Muestra el pie con botón "Cerrar". Por defecto oculto: usa un icono X en la cabecera. */
+  mostrarCerrar?: boolean;
 }
 
-export function Modal({ open, onClose, title, children, className }: ModalProps) {
+export function Modal({ open, onClose, title, children, className, mostrarCerrar = false }: ModalProps) {
   const handleKeyDown = useCallback(
     (event: KeyboardEvent) => {
       if (event.key === "Escape") {
@@ -38,7 +40,7 @@ export function Modal({ open, onClose, title, children, className }: ModalProps)
         onClick={onClose}
       >
         <div
-          className="fixed inset-0 bg-neutral-950/60 backdrop-blur-sm transition-opacity"
+          className="fixed inset-0 bg-background/80 backdrop-blur-sm transition-opacity"
           aria-hidden="true"
         />
         <div
@@ -49,24 +51,35 @@ export function Modal({ open, onClose, title, children, className }: ModalProps)
           onClick={(e) => e.stopPropagation()}
         >
           <div
-            className={`bg-neutral-0 rounded-2xl border border-neutral-200 shadow-xl dark:border-neutral-800 dark:bg-neutral-900 ${className ?? ""}`}
+            className={`bg-surface border-outline-variant rounded-xl border shadow-2xl ${className ?? ""}`}
           >
-            {title && (
-              <div className="border-b border-neutral-200 px-6 py-4 dark:border-neutral-800">
-                <h2
-                  id="modal-title"
-                  className="text-lg font-semibold text-neutral-900 dark:text-neutral-50"
-                >
+            <div className="border-outline-variant flex items-center justify-between gap-4 border-b px-6 py-4">
+              {title ? (
+                <h2 id="modal-title" className="text-on-surface text-lg font-bold tracking-tight">
                   {title}
                 </h2>
+              ) : (
+                <span />
+              )}
+              <button
+                type="button"
+                onClick={onClose}
+                aria-label="Cerrar"
+                className="text-on-surface-variant hover:text-on-surface focus-visible:outline-primary -mr-2 inline-flex h-8 w-8 items-center justify-center rounded-md transition-colors focus-visible:outline-2 focus-visible:outline-offset-2"
+              >
+                <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" aria-hidden="true">
+                  <path d="M3 3l10 10M13 3L3 13" />
+                </svg>
+              </button>
+            </div>
+            <div className="p-6">{children}</div>
+            {mostrarCerrar && (
+              <div className="border-outline-variant flex justify-end border-t px-6 py-3">
+                <Button variant="ghost" onClick={onClose}>
+                  Cerrar
+                </Button>
               </div>
             )}
-            <div className="p-6">{children}</div>
-            <div className="flex justify-end border-t border-neutral-200 px-6 py-3 dark:border-neutral-800">
-              <Button variant="ghost" onClick={onClose}>
-                Cerrar
-              </Button>
-            </div>
           </div>
         </div>
       </div>

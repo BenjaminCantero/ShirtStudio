@@ -1,36 +1,37 @@
-import type { ReactNode } from "react";
+"use client";
+
+import { useState, type ReactNode } from "react";
 
 export interface BottomSheetProps {
-  open: boolean;
-  onClose: () => void;
+  /** Título accesible de la hoja. */
+  label?: string;
   children?: ReactNode;
   className?: string;
 }
 
-export function BottomSheet({ open, onClose, children, className }: BottomSheetProps) {
-  if (!open) return null;
-
+/**
+ * Hoja inferior para móvil. No modal: el visor queda interactivo encima.
+ * Se expande/colapsa con el asa (botón con aria-expanded).
+ */
+export function BottomSheet({ label = "Herramientas", children, className }: BottomSheetProps) {
+  const [expanded, setExpanded] = useState(true);
   return (
-    <>
-      <div
-        className="fixed inset-0 z-40 bg-neutral-950/40 backdrop-blur-sm"
-        onClick={onClose}
-        aria-hidden="true"
-      />
-      <div
-        className={`bg-neutral-0 fixed bottom-0 left-0 right-0 z-50 mt-auto rounded-t-2xl border-t border-neutral-200 shadow-2xl dark:border-neutral-800 dark:bg-neutral-900 ${className ?? ""}`}
-        role="dialog"
-        aria-modal="true"
-        aria-label="Capas y propiedades"
+    <section
+      aria-label={label}
+      className={`bg-surface border-outline-variant flex shrink-0 flex-col rounded-t-2xl border-t transition-[max-height] duration-200 motion-reduce:transition-none ${expanded ? "max-h-[55%]" : "max-h-14"} ${className ?? ""}`}
+    >
+      <button
+        type="button"
+        aria-expanded={expanded}
+        onClick={() => setExpanded((v) => !v)}
+        className="flex h-14 w-full shrink-0 flex-col items-center justify-center gap-1 rounded-t-2xl"
       >
-        <div className="flex justify-center px-4 pt-2">
-          <div
-            className="h-1.5 w-12 rounded-full bg-neutral-300 dark:bg-neutral-700"
-            aria-hidden="true"
-          />
-        </div>
-        <div className="p-4 pb-8">{children}</div>
-      </div>
-    </>
+        <span className="bg-outline-strong h-1 w-10 rounded-full" aria-hidden="true" />
+        <span className="text-on-surface-variant text-xs">
+          {expanded ? "Ocultar herramientas" : "Mostrar herramientas"}
+        </span>
+      </button>
+      <div className={`min-h-0 flex-1 overflow-y-auto ${expanded ? "" : "hidden"}`}>{children}</div>
+    </section>
   );
 }

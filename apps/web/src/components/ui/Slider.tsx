@@ -57,16 +57,17 @@ export function Slider({ value, onValueChange, min = 0, max = 100, step = 1 }: S
         value={value}
         onChange={onChange}
         onMouseDown={onMouseDown}
-        className="accent-accent-600 z-10 h-4 w-full cursor-pointer appearance-none bg-transparent opacity-0"
+        className="peer accent-primary z-10 h-4 w-full cursor-pointer appearance-none bg-transparent opacity-0"
       />
-      <div className="absolute left-0 top-1/2 h-1.5 w-full -translate-y-1/2 overflow-hidden rounded-full bg-neutral-200 dark:bg-neutral-800">
+      <div className="absolute left-0 top-1/2 h-1.5 w-full -translate-y-1/2 overflow-hidden rounded-full bg-surface-highest">
         <div
-          className="bg-accent-600 h-full transition-all duration-150 ease-out"
+          className="bg-primary h-full transition-all duration-150 ease-out"
           style={{ width: `${percent}%` }}
         />
       </div>
       <div
-        className={`bg-accent-600 ring-neutral-0 absolute top-1/2 h-4 w-4 -translate-y-1/2 transform rounded-full ring-2 transition-transform duration-150 ease-out translate-x-[calc(${percent}%-8px)] cursor-pointer shadow-sm`}
+        className="bg-primary ring-background pointer-events-none absolute top-1/2 h-4 w-4 -translate-x-1/2 -translate-y-1/2 rounded-full shadow-sm ring-2 peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-primary"
+        style={{ left: `${percent}%` }}
       />
     </div>
   );

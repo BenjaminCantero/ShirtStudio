@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { usePathname } from "next/navigation";
+import { useEffect, useState } from "react";
 import { Wordmark } from "./Wordmark";
 
 type Session = {
@@ -10,12 +11,44 @@ type Session = {
 
 const initialSession: Session = { user: null };
 
+const LINKS = [
+  { href: "/", label: "Inicio" },
+  { href: "/catalogo", label: "Plantillas" },
+  { href: "/editor", label: "Editor" },
+  { href: "/mis-disenos", label: "Mis diseños" },
+] as const;
+
+function isActive(pathname: string, href: string) {
+  return href === "/" ? pathname === "/" : pathname === href || pathname.startsWith(`${href}/`);
+}
+
 export function Navbar() {
+  const pathname = usePathname();
   const [session, setSession] = useState<Session>(initialSession);
-  const [userMenuOpen, setUserMenuOpen] = useState(false);
-  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  // Se guarda la ruta donde se abrió el menú: al navegar se cierra solo.
+  const [userMenuPath, setUserMenuPath] = useState<string | null>(null);
+  const [mobileMenuPath, setMobileMenuPath] = useState<string | null>(null);
+  const userMenuOpen = userMenuPath === pathname;
+  const mobileMenuOpen = mobileMenuPath === pathname;
+  const setUserMenuOpen = (v: boolean | ((p: boolean) => boolean)) =>
+    setUserMenuPath((p) => ((typeof v === "function" ? v(p === pathname) : v) ? pathname : null));
+  const setMobileMenuOpen = (v: boolean | ((p: boolean) => boolean)) =>
+    setMobileMenuPath((p) => ((typeof v === "function" ? v(p === pathname) : v) ? pathname : null));
 
   const isLoggedIn = Boolean(session.user);
+
+  // Esc cierra menús.
+  useEffect(() => {
+    if (!mobileMenuOpen && !userMenuOpen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setMobileMenuPath(null);
+        setUserMenuPath(null);
+      }
+    };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [mobileMenuOpen, userMenuOpen]);
 
   const toggleLogin = () => {
     setSession((prev) => ({
@@ -26,39 +59,38 @@ export function Navbar() {
 
   // TODO: conectar a auth real (T03). Este estado es simulado (mock).
   return (
-    <header className="bg-neutral-0 sticky top-0 z-40 border-b border-neutral-200 dark:border-neutral-800 dark:bg-neutral-950">
-      <div className="flex items-center justify-between px-6 py-3">
-        <Link href="/catalogo" className="flex items-center gap-2" aria-label="Ir al catálogo">
-          <Wordmark className="text-lg" aria-label="CreateShirt" />
+    <header className="bg-background/90 border-outline-variant sticky top-0 z-40 border-b backdrop-blur">
+      <div className="mx-auto flex h-14 max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
+        <Link href="/" aria-label="CreateShirt, ir al inicio" className="rounded-md">
+          <Wordmark />
         </Link>
 
-        <nav className="hidden items-center gap-1 px-1 md:flex">
-          <Link
-            href="/catalogo"
-            className="rounded-lg px-3 py-1.5 text-sm font-medium text-neutral-600 hover:bg-neutral-100 dark:text-neutral-300 dark:hover:bg-neutral-800"
-          >
-            Catálogo
-          </Link>
-          <Link
-            href="/editor"
-            className="bg-accent-600 text-neutral-0 hover:bg-accent-700 rounded-lg px-3 py-1.5 text-sm font-medium"
-          >
-            Editor 3D
-          </Link>
-          <Link
-            href="/mis-disenos"
-            className="rounded-lg px-3 py-1.5 text-sm font-medium text-neutral-600 hover:bg-neutral-100 dark:text-neutral-300 dark:hover:bg-neutral-800"
-          >
-            Mis diseños
-          </Link>
+        <nav aria-label="Principal" className="hidden h-full items-center gap-1 md:flex">
+          {LINKS.map((l) => {
+            const active = isActive(pathname, l.href);
+            return (
+              <Link
+                key={l.href}
+                href={l.href}
+                aria-current={active ? "page" : undefined}
+                className={`relative flex h-full items-center px-3 text-sm transition-colors ${
+                  active
+                    ? "text-on-surface font-semibold after:bg-primary after:absolute after:inset-x-3 after:bottom-0 after:h-0.5"
+                    : "text-on-surface-variant hover:text-on-surface font-medium"
+                }`}
+              >
+                {l.label}
+              </Link>
+            );
+          })}
         </nav>
 
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-2">
           {!isLoggedIn ? (
             <Link
               href="/iniciar-sesion"
               onClick={toggleLogin}
-              className="bg-accent-600 text-neutral-0 hover:bg-accent-700 rounded-xl px-4 py-2 text-sm font-semibold"
+              className="border-outline text-on-surface hover:bg-surface-high hover:border-outline-strong hidden rounded-lg border px-3.5 py-1.5 text-sm font-semibold transition-colors sm:inline-flex"
             >
               Iniciar sesión
             </Link>
@@ -66,33 +98,32 @@ export function Navbar() {
             <div className="relative">
               <button
                 onClick={() => setUserMenuOpen((prev) => !prev)}
-                className="focus-visible:ring-accent-600 flex items-center gap-2 rounded-full bg-neutral-100 px-2.5 py-1.5 focus-visible:ring-2 dark:bg-neutral-800"
+                className="bg-surface-high border-outline-variant flex items-center gap-2 rounded-full border p-1"
                 aria-label="Menú de usuario"
                 aria-haspopup="menu"
                 aria-expanded={userMenuOpen}
               >
-                <span className="bg-accent-600 text-neutral-0 flex h-6 w-6 items-center justify-center rounded-full text-[10px] font-bold">
+                <span className="bg-primary text-on-primary flex h-7 w-7 items-center justify-center rounded-full text-xs font-bold">
                   {session.user?.name.charAt(0) ?? "?"}
                 </span>
               </button>
 
               {userMenuOpen && (
                 <div
-                  className="bg-neutral-0 absolute right-0 mt-2 w-48 rounded-xl border border-neutral-200 py-2 shadow-lg dark:border-neutral-800 dark:bg-neutral-900"
+                  className="bg-surface border-outline-variant absolute right-0 mt-2 w-48 rounded-lg border py-1 shadow-2xl"
                   role="menu"
                   aria-label="Usuario"
                 >
-                  <a
+                  <Link
                     href="/cuenta"
-                    className="block px-4 py-2 text-sm text-neutral-900 hover:bg-neutral-50 dark:text-neutral-50 dark:hover:bg-neutral-800"
+                    className="text-on-surface hover:bg-surface-high block px-4 py-2 text-sm"
                     role="menuitem"
-                    onClick={() => setUserMenuOpen(false)}
                   >
                     Mi cuenta
-                  </a>
+                  </Link>
                   <button
                     onClick={toggleLogin}
-                    className="block w-full px-4 py-2 text-left text-sm text-neutral-600 hover:bg-neutral-50 dark:text-neutral-300 dark:hover:bg-neutral-800"
+                    className="text-on-surface-variant hover:bg-surface-high hover:text-on-surface block w-full px-4 py-2 text-left text-sm"
                     role="menuitem"
                   >
                     Cerrar sesión
@@ -103,10 +134,11 @@ export function Navbar() {
           )}
 
           <button
-            className="focus-visible:ring-accent-600 rounded-lg p-1.5 text-neutral-600 focus-visible:ring-2 md:hidden dark:text-neutral-300"
+            className="text-on-surface-variant hover:bg-surface-high hover:text-on-surface rounded-lg p-2 md:hidden"
             onClick={() => setMobileMenuOpen((prev) => !prev)}
-            aria-label="Abrir menú"
+            aria-label={mobileMenuOpen ? "Cerrar menú" : "Abrir menú"}
             aria-expanded={mobileMenuOpen}
+            aria-controls="menu-movil"
           >
             <svg
               className="h-5 w-5"
@@ -119,7 +151,7 @@ export function Navbar() {
                 strokeLinecap="round"
                 strokeLinejoin="round"
                 strokeWidth="2"
-                d="M4 6h16M4 12h16M4 18h16"
+                d={mobileMenuOpen ? "M6 6l12 12M18 6L6 18" : "M4 6h16M4 12h16M4 18h16"}
               />
             </svg>
           </button>
@@ -127,37 +159,38 @@ export function Navbar() {
       </div>
 
       {mobileMenuOpen && (
-        <div className="bg-neutral-0 border-b border-neutral-200 md:hidden dark:border-neutral-800 dark:bg-neutral-950">
-          <div className="space-y-2 px-6 py-4">
-            <Link
-              href="/catalogo"
-              onClick={() => setMobileMenuOpen(false)}
-              className="block rounded-lg px-3 py-2 text-sm font-medium text-neutral-900 hover:bg-neutral-100 dark:text-neutral-50 dark:hover:bg-neutral-800"
-            >
-              Catálogo
-            </Link>
-            <Link
-              href="/editor"
-              onClick={() => setMobileMenuOpen(false)}
-              className="block rounded-lg px-3 py-2 text-sm font-medium text-neutral-900 hover:bg-neutral-100 dark:text-neutral-50 dark:hover:bg-neutral-800"
-            >
-              Editor 3D
-            </Link>
-            <Link
-              href="/mis-disenos"
-              onClick={() => setMobileMenuOpen(false)}
-              className="block rounded-lg px-3 py-2 text-sm font-medium text-neutral-900 hover:bg-neutral-100 dark:text-neutral-50 dark:hover:bg-neutral-800"
-            >
-              Mis diseños
-            </Link>
+        <nav
+          id="menu-movil"
+          aria-label="Principal móvil"
+          className="bg-background border-outline-variant border-t md:hidden"
+        >
+          <div className="mx-auto max-w-7xl space-y-1 px-4 py-3 sm:px-6">
+            {LINKS.map((l) => {
+              const active = isActive(pathname, l.href);
+              return (
+                <Link
+                  key={l.href}
+                  href={l.href}
+                  aria-current={active ? "page" : undefined}
+                  className={`flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm ${
+                    active
+                      ? "bg-surface-high text-on-surface font-semibold"
+                      : "text-on-surface-variant hover:bg-surface-high hover:text-on-surface font-medium"
+                  }`}
+                >
+                  <span
+                    className={`h-1.5 w-1.5 rounded-full ${active ? "bg-primary" : "bg-transparent"}`}
+                    aria-hidden="true"
+                  />
+                  {l.label}
+                </Link>
+              );
+            })}
             {!isLoggedIn ? (
               <Link
                 href="/iniciar-sesion"
-                onClick={() => {
-                  toggleLogin();
-                  setMobileMenuOpen(false);
-                }}
-                className="text-neutral-0 bg-accent-600 hover:bg-accent-700 block rounded-lg px-3 py-2 text-sm font-semibold"
+                onClick={toggleLogin}
+                className="bg-primary text-on-primary hover:bg-primary-strong mt-2 block rounded-lg px-3 py-2.5 text-center text-sm font-semibold"
               >
                 Iniciar sesión
               </Link>
@@ -165,21 +198,20 @@ export function Navbar() {
               <>
                 <Link
                   href="/cuenta"
-                  onClick={() => setMobileMenuOpen(false)}
-                  className="block rounded-lg px-3 py-2 text-sm font-medium text-neutral-900 hover:bg-neutral-100 dark:text-neutral-50 dark:hover:bg-neutral-800"
+                  className="text-on-surface-variant hover:bg-surface-high hover:text-on-surface block rounded-lg px-3 py-2.5 pl-7 text-sm font-medium"
                 >
                   Mi cuenta
                 </Link>
                 <button
                   onClick={toggleLogin}
-                  className="block w-full rounded-lg px-3 py-2 text-left text-sm font-medium text-neutral-600 hover:bg-neutral-100 dark:text-neutral-300 dark:hover:bg-neutral-800"
+                  className="text-on-surface-variant hover:bg-surface-high hover:text-on-surface block w-full rounded-lg px-3 py-2.5 pl-7 text-left text-sm font-medium"
                 >
                   Cerrar sesión
                 </button>
               </>
             )}
           </div>
-        </div>
+        </nav>
       )}
     </header>
   );

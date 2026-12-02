@@ -10,11 +10,11 @@ export interface PanelProps {
 export function Panel({ title, children, padded = false, className }: PanelProps) {
   return (
     <section
-      className={`bg-neutral-0 rounded-xl border border-neutral-200 dark:border-neutral-800 dark:bg-neutral-900 ${className ?? ""}`}
+      className={`bg-surface border-outline-variant rounded-xl border ${className ?? ""}`}
     >
       {title && (
         <h3
-          className={`border-b border-neutral-200 px-4 pt-4 text-sm font-semibold text-neutral-900 dark:border-neutral-800 dark:text-neutral-50 ${padded ? "pb-2" : ""}`}
+          className={`border-outline-variant text-on-surface border-b px-4 pt-4 text-sm font-semibold ${padded ? "pb-2" : ""}`}
         >
           {title}
         </h3>

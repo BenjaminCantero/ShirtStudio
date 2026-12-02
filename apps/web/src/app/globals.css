@@ -1,66 +1,63 @@
 @import "tailwindcss";
 
+/* Solo modo oscuro. Spec: docs/diseno-web-final.md §2 */
 @theme {
-  /* Colores de acento (T05) */
-  --color-accent-50: #eef2ff;
-  --color-accent-100: #e0e7ff;
-  --color-accent-400: #818cf8;
-  --color-accent-600: #4f46e5;
-  --color-accent-700: #4338ca;
+  --color-background: #09090b;
+  --color-surface-lowest: #0c0c0f;
+  --color-surface: #111113;
+  --color-surface-high: #18181b;
+  --color-surface-highest: #1f1f23;
+  --color-outline-variant: #27272a;
+  --color-outline: #3f3f46;
+  /* Borde de controles (>=3:1 sobre surface*); outline queda para divisores fuertes */
+  --color-outline-strong: #71717a;
+  --color-on-surface: #fafafa;
+  --color-on-surface-variant: #a1a1aa;
+  --color-primary: #a78bfa;
+  --color-primary-strong: #8b5cf6;
+  --color-on-primary: #09090b;
+  --color-tertiary: #34d399;
+  --color-error: #ef4444;
+  /* Texto de error (>=4.5:1 sobre todas las superficies) */
+  --color-error-fg: #f87171;
 
-  /* Colores neutros (T05) */
-  --color-neutral-0: #ffffff;
-  --color-neutral-50: #f8f8f9;
-  --color-neutral-100: #f0f0f2;
-  --color-neutral-200: #e2e2e6;
-  --color-neutral-300: #cbcbd2;
-  --color-neutral-400: #9a9aa5;
-  --color-neutral-500: #6b6b76;
-  --color-neutral-600: #52525c;
-  --color-neutral-700: #3f3f47;
-  --color-neutral-800: #27272d;
-  --color-neutral-900: #18181c;
-  --color-neutral-950: #0a0a0b;
-
-  /* Tipografía (T05: Inter) */
-  --font-sans: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-
-  /* Breakpoints */
   --breakpoint-sm: 640px;
   --breakpoint-md: 768px;
   --breakpoint-lg: 1024px;
 }
 
-/* Modo oscuro por clase .dark */
-.dark {
-  --color-neutral-0: #0a0a0b;
-  --color-neutral-50: #0a0a0b;
-  --color-neutral-100: #0a0a0b;
-  --color-neutral-200: #18181c;
-  --color-neutral-300: #27272d;
-  --color-neutral-400: #3f3f47;
-  --color-neutral-500: #52525c;
-  --color-neutral-600: #6b6b76;
-  --color-neutral-700: #9a9aa5;
-  --color-neutral-800: #cbcbd2;
-  --color-neutral-900: #e2e2e6;
-  --color-neutral-950: #f8f8f9;
+/* Fuentes: next/font (geist) inyecta --font-geist-sans / --font-geist-mono */
+@theme inline {
+  --font-sans: var(--font-geist-sans), system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, "SF Mono", Menlo, monospace;
 }
 
-/* Modo oscuro por prefers-color-scheme */
-@media (prefers-color-scheme: dark) {
-  :root {
-    --color-neutral-0: #0a0a0b;
-    --color-neutral-50: #0a0a0b;
-    --color-neutral-100: #0a0a0b;
-    --color-neutral-200: #18181c;
-    --color-neutral-300: #27272d;
-    --color-neutral-400: #3f3f47;
-    --color-neutral-500: #52525c;
-    --color-neutral-600: #6b6b76;
-    --color-neutral-700: #9a9aa5;
-    --color-neutral-800: #cbcbd2;
-    --color-neutral-900: #e2e2e6;
-    --color-neutral-950: #f8f8f9;
+:root {
+  color-scheme: dark;
+}
+
+body {
+  background: var(--color-background);
+  color: var(--color-on-surface);
+  font-family: var(--font-sans);
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+::selection {
+  background: color-mix(in srgb, var(--color-primary) 35%, transparent);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
   }
 }

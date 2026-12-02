@@ -1,35 +1,25 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
+import { GeistSans } from "geist/font/sans";
+import { GeistMono } from "geist/font/mono";
 import "./globals.css";
+import { Footer } from "@/components/shared/Footer";
 import { Navbar } from "@/components/shared/Navbar";
 import { Providers } from "./providers";
 
 export const metadata: Metadata = {
   title: "CreateShirt",
-  description: "CreateShirt",
+  description: "Diseña tu conjunto de fútbol: camiseta y short en 3D.",
 };
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="es">
-      <head>
-        <script
-          id="theme-init"
-          dangerouslySetInnerHTML={{
-            __html: `(function() {
-              const stored = localStorage.getItem('createshirt-theme');
-              const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
-              if (stored === 'dark' || (!stored && prefersDark)) {
-                document.documentElement.classList.add('dark');
-              }
-            })();`,
-          }}
-        />
-      </head>
-      <body className="bg-neutral-0 min-h-screen text-neutral-900 antialiased">
+    <html lang="es" className={`${GeistSans.variable} ${GeistMono.variable}`}>
+      <body className="bg-background text-on-surface flex min-h-screen flex-col font-sans antialiased">
         <Providers>
           <Navbar />
-          {children}
+          <div className="flex-1">{children}</div>
+          <Footer />
         </Providers>
       </body>
     </html>

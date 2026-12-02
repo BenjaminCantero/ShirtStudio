@@ -20,24 +20,24 @@ const TYPE_CONFIG: Record<
   { border: string; text: string; bg: string; dot: string; icon: string }
 > = {
   success: {
-    border: "border-accent-600",
-    text: "text-accent-600",
-    bg: "bg-accent-50 dark:bg-accent-50/20",
-    dot: "bg-accent-600",
+    border: "border-l-tertiary",
+    text: "text-on-surface",
+    bg: "bg-surface-high",
+    dot: "bg-tertiary",
     icon: "✓",
   },
   error: {
-    border: "border-neutral-900",
-    text: "text-neutral-900 dark:text-neutral-50",
-    bg: "bg-neutral-100 dark:bg-neutral-800",
-    dot: "bg-neutral-900 dark:bg-neutral-50",
+    border: "border-l-error",
+    text: "text-on-surface",
+    bg: "bg-surface-high",
+    dot: "bg-error",
     icon: "⚠",
   },
   info: {
-    border: "border-neutral-500",
-    text: "text-neutral-500 dark:text-neutral-400",
-    bg: "bg-neutral-100 dark:bg-neutral-800",
-    dot: "bg-neutral-500 dark:bg-neutral-700",
+    border: "border-l-primary",
+    text: "text-on-surface",
+    bg: "bg-surface-high",
+    dot: "bg-primary",
     icon: "ℹ",
   },
 };
@@ -62,7 +62,7 @@ export function Toast({ type, message, duration = 4000, onClose }: ToastProps) {
 
   return (
     <div
-      className={`flex min-w-[300px] max-w-md items-center gap-3 rounded-xl border-l-4 p-4 shadow-lg transition-all duration-200 ${
+      className={`flex min-w-[300px] max-w-md items-center gap-3 rounded-lg border-outline-variant border border-l-4 p-4 shadow-2xl transition-all duration-200 ${
         exiting ? "translate-x-4 opacity-0" : ""
       } ${config.border} ${config.bg}`}
       role="status"
@@ -80,7 +80,7 @@ export function Toast({ type, message, duration = 4000, onClose }: ToastProps) {
               onClose();
             }, 200);
           }}
-          className="focus-visible:ring-accent-600 ml-auto rounded p-1 text-neutral-400 hover:text-neutral-600 focus-visible:ring-2 dark:hover:text-neutral-300"
+          className="text-on-surface-variant hover:text-on-surface ml-auto rounded p-1"
           aria-label="Cerrar notificación"
         >
           {config.icon}

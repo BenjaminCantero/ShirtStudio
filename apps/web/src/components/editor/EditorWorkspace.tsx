@@ -1,69 +1,208 @@
 "use client";
 
-import type { ReactNode } from "react";
-import Link from "next/link";
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useSession } from "@/app/providers";
+import { useToast } from "@/components/ui/Toast";
+import { plantillaPorSlug, type Plantilla } from "@/lib/plantillas";
 import { BottomSheet } from "./BottomSheet";
+import { ControlsPanel, validarLogo, type LogoSlot, type Logos } from "./ControlsPanel";
 import { EditorToolbar } from "./EditorToolbar";
-import { LayersPanel } from "./LayersPanel";
-import { PropertiesPanel } from "./PropertiesPanel";
+import { EditorViewer } from "./EditorViewer";
+import { InspectorPanel } from "./InspectorPanel";
+import { TemplatePicker } from "./TemplatePicker";
+import { useDisenoEditor } from "./useDisenoEditor";
 
-interface EditorWorkspaceProps {
-  modelSlug?: string;
-  designId?: string;
-  children: ReactNode;
+const DESKTOP = "(min-width: 1024px)";
+
+function useEsEscritorio() {
+  return useSyncExternalStore(
+    (cb) => {
+      const m = window.matchMedia(DESKTOP);
+      m.addEventListener("change", cb);
+      return () => m.removeEventListener("change", cb);
+    },
+    () => window.matchMedia(DESKTOP).matches,
+    () => false,
+  );
 }
 
-export function EditorWorkspace({ modelSlug, designId, children }: EditorWorkspaceProps) {
-  const hasContext = Boolean(modelSlug || designId);
-
-  if (!hasContext) {
-    return (
-      <div className="editor-empty bg-neutral-0 flex min-h-screen flex-col items-center justify-center p-6 text-center dark:bg-neutral-950">
-        <div className="max-w-md">
-          <div className="bg-accent-50 dark:bg-accent-50/20 mb-6 rounded-xl border border-neutral-200 p-6 dark:border-neutral-800">
-            <h2 className="mb-2 text-lg font-semibold text-neutral-900 dark:text-neutral-50">
-              Elige un modelo para empezar
-            </h2>
-            <p className="text-sm text-neutral-600 dark:text-neutral-400">
-              Selecciona una camiseta del catálogo para personalizarla en el editor 3D.
-            </p>
-          </div>
-          <Link
-            href="/catalogo"
-            className="text-neutral-0 bg-accent-600 hover:bg-accent-700 rounded-xl px-4 py-2 text-sm font-medium"
-          >
-            Ir al catálogo
-          </Link>
-        </div>
-      </div>
+/** Serializa el SVG del visor y lo rasteriza a PNG (2x) con un canvas. */
+async function svgAPng(svg: SVGSVGElement): Promise<Blob> {
+  const vb = svg.viewBox.baseVal;
+  const escala = 2;
+  const w = Math.round(vb.width * escala);
+  const h = Math.round(vb.height * escala);
+  const clon = svg.cloneNode(true) as SVGSVGElement;
+  clon.setAttribute("width", String(w));
+  clon.setAttribute("height", String(h));
+  // var(--font-sans) no existe dentro de una imagen aislada.
+  const xml = new XMLSerializer().serializeToString(clon).replaceAll("var(--font-sans), ", "");
+  const url = URL.createObjectURL(new Blob([xml], { type: "image/svg+xml;charset=utf-8" }));
+  try {
+    const img = new Image();
+    img.decoding = "async";
+    await new Promise<void>((ok, ko) => {
+      img.onload = () => ok();
+      img.onerror = () => ko(new Error("No se pudo leer el SVG"));
+      img.src = url;
+    });
+    const canvas = document.createElement("canvas");
+    canvas.width = w;
+    canvas.height = h;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) throw new Error("Canvas no disponible");
+    ctx.drawImage(img, 0, 0, w, h);
+    return await new Promise<Blob>((ok, ko) =>
+      canvas.toBlob((b) => (b ? ok(b) : ko(new Error("No se pudo crear el PNG"))), "image/png"),
     );
+  } finally {
+    URL.revokeObjectURL(url);
   }
+}
+
+function Editor({ plantilla }: { plantilla: Plantilla }) {
+  const editor = useDisenoEditor(plantilla);
+  const { session } = useSession();
+  const { toast } = useToast();
+  const esEscritorio = useEsEscritorio();
+  const visorRef = useRef<HTMLDivElement>(null);
+  const [nombreDiseno, setNombreDiseno] = useState(`${plantilla.nombre} (borrador)`);
+  const [avisoLogin, setAvisoLogin] = useState(false);
+  const [exportando, setExportando] = useState(false);
+  const [logos, setLogos] = useState<Logos>({});
+
+  // Libera las URLs de vista previa al salir.
+  const logosRef = useRef(logos);
+  useEffect(() => {
+    logosRef.current = logos;
+  }, [logos]);
+  useEffect(
+    () => () => Object.values(logosRef.current).forEach((l) => l && URL.revokeObjectURL(l.url)),
+    [],
+  );
+
+  const onLogo = useCallback((slot: LogoSlot, f: File | null) => {
+    if (f) {
+      const err = validarLogo(f);
+      if (err) return err;
+    }
+    setLogos((prev) => {
+      const anterior = prev[slot];
+      if (anterior) URL.revokeObjectURL(anterior.url);
+      const next = { ...prev };
+      if (f) next[slot] = { name: f.name, url: URL.createObjectURL(f) };
+      else delete next[slot];
+      return next;
+    });
+    return null;
+  }, []);
+
+  const guardar = () => {
+    if (!session.user) {
+      setAvisoLogin(true);
+      toast({ type: "info", message: "Inicia sesión para guardar en Mis diseños." });
+      return;
+    }
+    // TODO (API): persistir el diseño (plantilla, colores, patrón, dorsal, logos).
+    editor.marcarGuardado();
+    toast({ type: "success", message: "Diseño guardado en Mis diseños." });
+  };
+
+  const exportarPng = async () => {
+    const svg = visorRef.current?.querySelector("svg");
+    if (!svg) return;
+    setExportando(true);
+    try {
+      const blob = await svgAPng(svg);
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      const slug = nombreDiseno
+        .trim()
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, "-")
+        .replace(/^-|-$/g, "");
+      a.download = `${slug || plantilla.slug}-${editor.vista}.png`;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+      toast({ type: "success", message: "PNG exportado." });
+    } catch {
+      toast({ type: "error", message: "No se pudo exportar el PNG. Inténtalo de nuevo." });
+    } finally {
+      setExportando(false);
+    }
+  };
+
+  const loginHref = `/iniciar-sesion?next=${encodeURIComponent(`/editor?model=${plantilla.slug}`)}`;
+
+  const controles = (
+    <ControlsPanel editor={editor} plantilla={plantilla} logos={logos} onLogo={onLogo} />
+  );
+  const inspector = (
+    <InspectorPanel
+      plantilla={plantilla}
+      diseno={editor.diseno}
+      logos={logos}
+      haySesion={Boolean(session.user)}
+      avisoLogin={avisoLogin}
+      loginHref={loginHref}
+      onGuardar={guardar}
+      onExportPng={() => void exportarPng()}
+      exportando={exportando}
+    />
+  );
+  const visor = (
+    <EditorViewer
+      ref={visorRef}
+      editor={editor}
+      plantilla={plantilla}
+      puedeMostrarShort={plantilla.tipo === "conjunto"}
+    />
+  );
 
   return (
-    <div className="editor-shell bg-neutral-0 flex h-screen flex-col dark:bg-neutral-950">
+    <div className="flex h-[calc(100dvh-3.5rem)] min-h-0 flex-col">
       <EditorToolbar
-        modelSlug={modelSlug}
-        designId={designId}
-        onSave={() => {}}
-        onFinish={() => {}}
-        savedState="saved"
+        nombreDiseno={nombreDiseno}
+        onNombreDiseno={setNombreDiseno}
+        guardado={editor.guardado}
+        puedeDeshacer={editor.puedeDeshacer}
+        puedeRehacer={editor.puedeRehacer}
+        onUndo={editor.undo}
+        onRedo={editor.redo}
       />
-      <div className="flex-1 overflow-hidden">
-        <div className="hidden h-full lg:flex">
-          <div className="flex-1 overflow-auto">{children}</div>
-          <div className="flex w-80 flex-col border-l border-neutral-200 dark:border-neutral-800">
-            <LayersPanel onLayerSelect={() => {}} />
-            <PropertiesPanel layerId="dorsal" />
-          </div>
+      {esEscritorio ? (
+        <div className="grid min-h-0 flex-1 grid-cols-[20rem_minmax(0,1fr)_19rem]">
+          <aside
+            aria-label="Herramientas"
+            className="bg-surface border-outline-variant flex min-h-0 flex-col border-r"
+          >
+            {controles}
+          </aside>
+          <main className="min-h-0">{visor}</main>
+          <aside
+            aria-label="Resumen y exportación"
+            className="bg-surface border-outline-variant min-h-0 overflow-y-auto border-l"
+          >
+            {inspector}
+          </aside>
         </div>
-        <div className="flex h-full flex-col lg:hidden">
-          <div className="flex-1 overflow-auto">{children}</div>
-          <BottomSheet open onClose={() => {}}>
-            <LayersPanel onLayerSelect={() => {}} />
-            <PropertiesPanel layerId="dorsal" />
+      ) : (
+        <div className="flex min-h-0 flex-1 flex-col">
+          <main className="min-h-0 flex-1">{visor}</main>
+          <BottomSheet label="Herramientas y resumen">
+            {controles}
+            <div className="border-outline-variant border-t">{inspector}</div>
           </BottomSheet>
         </div>
-      </div>
+      )}
     </div>
   );
+}
+
+export function EditorWorkspace({ modelSlug }: { modelSlug?: string }) {
+  const plantilla = plantillaPorSlug(modelSlug);
+  if (!plantilla) return <TemplatePicker notFound={Boolean(modelSlug)} />;
+  return <Editor key={plantilla.slug} plantilla={plantilla} />;
 }

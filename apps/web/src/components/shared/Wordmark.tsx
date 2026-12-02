@@ -6,10 +6,10 @@ export interface WordmarkProps {
 export function Wordmark({ className, "aria-label": ariaLabel }: WordmarkProps) {
   return (
     <span
-      className={`font-sans text-[1rem] font-semibold tracking-[-0.02em] text-neutral-950 dark:text-neutral-50 ${className ?? ""}`}
+      className={`text-on-surface font-sans text-lg font-extrabold tracking-[-0.02em] ${className ?? ""}`}
       aria-label={ariaLabel ?? "CreateShirt"}
     >
-      createshirt<span className="text-accent-600 dark:text-accent-400">.</span>
+      Create<span className="text-primary">Shirt</span>
     </span>
   );
 }

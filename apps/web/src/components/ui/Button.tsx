@@ -20,17 +20,17 @@ export function Button({
   const isDisabled = disabled || loading;
 
   const base =
-    "inline-flex items-center justify-center rounded-xl font-medium transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-600 focus-visible:ring-offset-2 disabled:opacity-50 disabled:pointer-events-none disabled:cursor-not-allowed";
+    "inline-flex items-center justify-center rounded-lg font-semibold transition-colors disabled:opacity-50 disabled:pointer-events-none disabled:cursor-not-allowed";
 
   const variants = {
     primary:
-      "bg-accent-600 text-neutral-0 hover:bg-accent-700 active:bg-accent-700 dark:hover:bg-accent-700 dark:active:bg-accent-700",
+      "bg-primary text-on-primary hover:bg-primary-strong active:bg-primary-strong",
     secondary:
-      "bg-neutral-100 text-neutral-900 border border-neutral-200 hover:bg-neutral-200 active:bg-neutral-200 dark:bg-neutral-800 dark:text-neutral-50 dark:border-neutral-700 dark:hover:bg-neutral-700 dark:active:bg-neutral-700",
+      "bg-transparent text-on-surface border border-outline hover:bg-surface-high hover:border-outline-strong active:bg-surface-highest",
     ghost:
-      "bg-transparent text-neutral-900 hover:bg-neutral-100 active:bg-neutral-100 dark:text-neutral-50 dark:hover:bg-neutral-800 dark:active:bg-neutral-800",
+      "bg-transparent text-on-surface-variant hover:bg-surface-high hover:text-on-surface active:bg-surface-highest",
     danger:
-      "bg-neutral-900 text-neutral-0 hover:bg-neutral-800 active:bg-neutral-800 dark:bg-neutral-950 dark:text-neutral-50 dark:hover:bg-neutral-800 dark:active:bg-neutral-800",
+      "bg-transparent text-error-fg border border-error/50 hover:bg-error/10 active:bg-error/20",
   };
 
   const sizes = {
@@ -49,7 +49,7 @@ export function Button({
     >
       {loading && (
         <svg
-          className="text-neutral-0 dark:text-neutral-0 -ml-1 mr-2 h-4 w-4 animate-spin"
+          className="-ml-1 mr-2 h-4 w-4 animate-spin"
           xmlns="http://www.w3.org/2000/svg"
           fill="none"
           viewBox="0 0 24 24"

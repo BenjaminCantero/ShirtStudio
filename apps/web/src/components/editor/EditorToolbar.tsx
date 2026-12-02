@@ -1,86 +1,113 @@
 "use client";
 
-import { Button } from "@/components/ui/Button";
-import { GuardIndicator } from "@/components/ui/GuardIndicator";
-import { useToast } from "@/components/ui/Toast";
 import Link from "next/link";
-
-export type SavedState = "idle" | "saving" | "saved" | "error";
+import { Chip } from "@/components/ui/Chip";
 
 export interface EditorToolbarProps {
-  modelSlug?: string;
-  designId?: string;
-  onSave: () => void;
-  onFinish: () => void;
-  savedState: SavedState;
+  nombreDiseno: string;
+  onNombreDiseno: (v: string) => void;
+  guardado: boolean;
+  puedeDeshacer: boolean;
+  puedeRehacer: boolean;
+  onUndo: () => void;
+  onRedo: () => void;
 }
 
+const iconBtn =
+  "text-on-surface-variant hover:bg-surface-high hover:text-on-surface inline-flex h-9 w-9 items-center justify-center rounded-lg transition-colors disabled:pointer-events-none disabled:opacity-40";
+
 export function EditorToolbar({
-  modelSlug,
-  designId,
-  onSave,
-  onFinish,
-  savedState,
+  nombreDiseno,
+  onNombreDiseno,
+  guardado,
+  puedeDeshacer,
+  puedeRehacer,
+  onUndo,
+  onRedo,
 }: EditorToolbarProps) {
-  const { toast } = useToast();
-  const designName = modelSlug ?? designId ?? "Sin título";
-  const isSaving = savedState === "saving";
-  const isSaved = savedState === "saved";
-  const isError = savedState === "error";
-
-  const handleSave = () => {
-    onSave();
-    if (savedState === "saved") {
-      toast({ type: "success", message: "Diseño guardado" });
-    } else if (savedState === "error") {
-      toast({ type: "error", message: "Error al guardar el diseño" });
-    }
-  };
-
   return (
-    <header className="bg-neutral-0 sticky top-0 z-20 border-b border-neutral-200 dark:border-neutral-800 dark:bg-neutral-900">
-      <div className="flex items-center justify-between px-6 py-3">
-        <div className="flex items-center gap-4">
-          <Link
-            href="/catalogo"
-            className="hover:text-accent-600 dark:hover:text-accent-400 flex items-center gap-1.5 text-sm font-medium text-neutral-600 dark:text-neutral-300"
-          >
-            ← Catálogo
-          </Link>
-          <div className="flex items-center gap-2 rounded-lg bg-neutral-100 px-3 py-1 text-xs font-medium text-neutral-700 dark:bg-neutral-800 dark:text-neutral-300">
-            {designName}
-          </div>
-        </div>
+    <div className="bg-surface-lowest border-outline-variant flex h-12 shrink-0 items-center gap-2 border-b px-3 sm:gap-3 sm:px-4">
+      <Link
+        href="/catalogo"
+        className="text-on-surface-variant hover:text-on-surface flex shrink-0 items-center gap-1.5 rounded-lg px-2 py-1.5 text-sm transition-colors"
+      >
+        <svg
+          viewBox="0 0 20 20"
+          className="h-4 w-4"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="1.8"
+          aria-hidden="true"
+        >
+          <path d="M12 4 6 10l6 6" strokeLinecap="round" strokeLinejoin="round" />
+        </svg>
+        <span className="hidden sm:inline">Plantillas</span>
+        <span className="sr-only sm:hidden">Volver a plantillas</span>
+      </Link>
 
-        <div className="flex items-center gap-2">
-          <GuardIndicator guarded={isSaved || isError ? false : true} size="sm" />
-          <span
-            className={`text-xs font-medium ${
-              isSaving
-                ? "animate-pulse text-neutral-600 dark:text-neutral-400"
-                : isSaved
-                  ? "text-accent-600 dark:text-accent-400"
-                  : isError
-                    ? "text-neutral-500 dark:text-neutral-400"
-                    : "text-neutral-500 dark:text-neutral-400"
-            }`}
-          >
-            {isSaving
-              ? "Guardando…"
-              : isSaved
-                ? "Guardado"
-                : isError
-                  ? "Error al guardar"
-                  : "Listo"}
-          </span>
-          <Button variant="ghost" onClick={handleSave} disabled={isSaving}>
-            {isSaving ? "Guardando…" : "Guardar"}
-          </Button>
-          <Button variant="primary" onClick={onFinish} disabled={isSaving}>
-            Finalizar
-          </Button>
-        </div>
+      <label className="min-w-0 flex-1 sm:max-w-xs">
+        <span className="sr-only">Nombre del diseño</span>
+        <input
+          type="text"
+          value={nombreDiseno}
+          maxLength={60}
+          onChange={(e) => onNombreDiseno(e.target.value)}
+          className="text-on-surface hover:border-outline focus:border-primary focus:bg-surface-high w-full truncate rounded-lg border border-transparent bg-transparent px-2 py-1.5 text-sm font-semibold outline-none transition-colors"
+        />
+      </label>
+
+      <div aria-live="polite" className="shrink-0">
+        <Chip tone={guardado ? "tertiary" : "muted"}>{guardado ? "Guardado" : "Sin guardar"}</Chip>
       </div>
-    </header>
+
+      <div className="ml-auto flex shrink-0 items-center gap-0.5">
+        <button
+          type="button"
+          className={iconBtn}
+          onClick={onUndo}
+          disabled={!puedeDeshacer}
+          title="Deshacer (Ctrl+Z)"
+          aria-label="Deshacer"
+        >
+          <svg
+            viewBox="0 0 20 20"
+            className="h-4 w-4"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.8"
+            aria-hidden="true"
+          >
+            <path
+              d="M8 5 4 9l4 4M4 9h7a5 5 0 0 1 0 10H9"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+          </svg>
+        </button>
+        <button
+          type="button"
+          className={iconBtn}
+          onClick={onRedo}
+          disabled={!puedeRehacer}
+          title="Rehacer (Ctrl+Shift+Z)"
+          aria-label="Rehacer"
+        >
+          <svg
+            viewBox="0 0 20 20"
+            className="h-4 w-4"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.8"
+            aria-hidden="true"
+          >
+            <path
+              d="m12 5 4 4-4 4M16 9H9a5 5 0 0 0 0 10h2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+          </svg>
+        </button>
+      </div>
+    </div>
   );
 }
