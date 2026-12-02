@@ -110,6 +110,21 @@ export const PLANTILLAS: Plantilla[] = [
     },
   },
   {
+    slug: "camiseta-esports",
+    nombre: "Camiseta esports",
+    descripcion: "Jersey gamer con paneles laterales y líneas neón angulares.",
+    tipo: "camiseta",
+    cuello: "v",
+    manga: "corta",
+    zonas: ["Cuerpo", "Paneles", "Líneas neón", "Dorsal", "Escudo", "Sponsor"],
+    preset: {
+      colores: { cuerpo: "#111114", mangas: "#2e1065", vivos: "#a78bfa", short: "#09090b" },
+      patron: "esports",
+      numero: "7",
+      nombre: "KITSU",
+    },
+  },
+  {
     slug: "short-clasico",
     nombre: "Short clásico",
     descripcion: "Short de fútbol con vivo lateral y número opcional.",

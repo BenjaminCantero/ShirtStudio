@@ -113,11 +113,16 @@ function Editor({ plantilla }: { plantilla: Plantilla }) {
   };
 
   const exportarPng = async () => {
+    const canvas = visorRef.current?.querySelector("canvas");
     const svg = visorRef.current?.querySelector("svg");
-    if (!svg) return;
+    if (!canvas && !svg) return;
     setExportando(true);
     try {
-      const blob = await svgAPng(svg);
+      const blob = canvas
+        ? await new Promise<Blob>((ok, ko) =>
+            canvas.toBlob((b) => (b ? ok(b) : ko(new Error("No se pudo crear el PNG"))), "image/png"),
+          )
+        : await svgAPng(svg!);
       const a = document.createElement("a");
       a.href = URL.createObjectURL(blob);
       const slug = nombreDiseno
@@ -161,6 +166,7 @@ function Editor({ plantilla }: { plantilla: Plantilla }) {
       ref={visorRef}
       editor={editor}
       plantilla={plantilla}
+      logos={logos}
       autoGiro={autoGiro}
       onAutoGiro={setAutoGiro}
       onIrATab={setTab}

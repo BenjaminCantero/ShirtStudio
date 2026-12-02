@@ -47,6 +47,7 @@ const PATRONES: { id: KitPatron; label: string; desc: string }[] = [
   { id: "franjas", label: "Franjas", desc: "Verticales" },
   { id: "bandas", label: "Bandas", desc: "Horizontal en el pecho" },
   { id: "hex", label: "Hexágonos", desc: "Textura técnica" },
+  { id: "esports", label: "Esports", desc: "Paneles y líneas neón" },
 ];
 
 const HEX_RE = /^#[0-9a-f]{6}$/i;

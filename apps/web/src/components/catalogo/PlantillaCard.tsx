@@ -21,6 +21,7 @@ export const PATRON_LABEL = {
   franjas: "Franjas",
   bandas: "Banda",
   hex: "Hexágonos",
+  esports: "Esports",
 } as const;
 
 const ICON = {

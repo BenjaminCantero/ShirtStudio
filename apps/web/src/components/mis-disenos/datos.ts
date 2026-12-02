@@ -86,4 +86,5 @@ export const PATRON_LABEL: Record<KitPatron, string> = {
   franjas: "Franjas",
   bandas: "Banda",
   hex: "Hexágonos",
+  esports: "Esports",
 };

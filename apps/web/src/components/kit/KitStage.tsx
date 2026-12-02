@@ -9,6 +9,7 @@ import {
   type PointerEvent,
 } from "react";
 import { KitPreview, type KitPreviewProps, type KitVista } from "./KitPreview";
+import { KitCanvas3D, type KitCanvas3DHandle } from "./kit3d/KitCanvas3D";
 import { useReducedMotion } from "@/components/motion/useReducedMotion";
 
 export interface KitStageProps
@@ -35,7 +36,7 @@ const PRESETS: { id: Exclude<Preset, "libre">; label: string; angle: number }[] 
   { id: "tres", label: "3/4", angle: 35 },
 ];
 
-const PATRON = { solido: "Sólido", franjas: "Franjas", bandas: "Banda", hex: "Hexágonos" } as const;
+const PATRON = { solido: "Sólido", franjas: "Franjas", bandas: "Banda", hex: "Hexágonos", esports: "Esports" } as const;
 const CUELLO = { redondo: "Redondo", v: "En V", polo: "Polo" } as const;
 const AUTO_SPEED = 20; // grados por segundo
 
@@ -68,13 +69,16 @@ export function KitStage({
   const [vista, setVista] = useState<KitVista>("frente");
   const [preset, setPreset] = useState<Preset>("libre");
   const [autoPref, setAutoPref] = useState(autoRotate);
+  const [webglOk, setWebglOk] = useState(true);
   const auto = autoPref && !reduced;
 
   const rotRef = useRef<HTMLDivElement>(null);
+  const canvas3dRef = useRef<KitCanvas3DHandle>(null);
   const readRef = useRef<HTMLSpanElement>(null);
   const stageRef = useRef<HTMLDivElement>(null);
   const s = useRef({
     ang: 0,
+    pitch: 6,
     target: null as number | null,
     auto: false,
     drag: false,
@@ -83,6 +87,7 @@ export function KitStage({
     running: false,
     last: 0,
     lastX: 0,
+    lastY: 0,
     back: false,
   });
   const kickRef = useRef<() => void>(() => {});
@@ -99,8 +104,9 @@ export function KitStage({
     const a = norm(st.ang);
     const back = a > 90 && a < 270;
     const rot = back ? a - 180 : a <= 90 ? a : a - 360;
+    canvas3dRef.current?.setPose(a, st.pitch);
     const el = rotRef.current;
-    if (el) {
+    if (el && !webglOk) {
       el.style.transform = `rotateY(${rot.toFixed(2)}deg)`;
       el.style.filter = `brightness(${(1 - 0.4 * Math.abs(Math.sin((rot * Math.PI) / 180))).toFixed(3)})`;
     }
@@ -109,7 +115,7 @@ export function KitStage({
       st.back = back;
       setVista(back ? "espalda" : "frente");
     }
-  }, []);
+  }, [webglOk]);
 
   useEffect(() => {
     const st = s.current;
@@ -186,6 +192,7 @@ export function KitStage({
     st.drag = true;
     st.target = null;
     st.lastX = e.clientX;
+    st.lastY = e.clientY;
     e.currentTarget.setPointerCapture(e.pointerId);
     setPreset("libre");
   };
@@ -193,7 +200,9 @@ export function KitStage({
     const st = s.current;
     if (!st.drag) return;
     st.ang += (e.clientX - st.lastX) * 0.6;
+    st.pitch = Math.max(-18, Math.min(22, st.pitch + (e.clientY - st.lastY) * 0.25));
     st.lastX = e.clientX;
+    st.lastY = e.clientY;
     apply();
   };
   const onPointerUp = () => {
@@ -299,20 +308,37 @@ export function KitStage({
         <div className="absolute inset-x-0 top-[3%] bottom-[10%] flex items-center justify-center [perspective:1100px]">
           <div className="animate-float h-full max-w-full" style={{ aspectRatio: `400 / ${alto}` }}>
             <div ref={rotRef} className="relative h-full w-full will-change-transform [transform-style:preserve-3d]">
-              <KitPreview
-                className="h-full w-full"
-                colorCuerpo={colorCuerpo}
-                colorMangas={colorMangas}
-                colorVivos={colorVivos}
-                colorShort={colorShort}
-                patron={patron}
-                numero={numero}
-                nombre={nombre}
-                cuello={cuello}
-                manga={manga}
-                mostrarShort={mostrarShort}
-                vista={vista}
-              />
+              {webglOk ? (
+                <KitCanvas3D
+                  ref={canvas3dRef}
+                  colorCuerpo={colorCuerpo}
+                  colorMangas={colorMangas ?? colorCuerpo}
+                  colorVivos={colorVivos ?? "#34d399"}
+                  colorShort={colorShort ?? "#09090b"}
+                  patron={patron}
+                  cuello={cuello}
+                  manga={manga ?? "corta"}
+                  numero={numero}
+                  nombre={nombre}
+                  mostrarShort={mostrarShort}
+                  onWebGLUnavailable={() => setWebglOk(false)}
+                />
+              ) : (
+                <KitPreview
+                  className="h-full w-full"
+                  colorCuerpo={colorCuerpo}
+                  colorMangas={colorMangas}
+                  colorVivos={colorVivos}
+                  colorShort={colorShort}
+                  patron={patron}
+                  numero={numero}
+                  nombre={nombre}
+                  cuello={cuello}
+                  manga={manga}
+                  mostrarShort={mostrarShort}
+                  vista={vista}
+                />
+              )}
               {hotspots && frente && (
                 <Hotspot tone="primary" style={{ left: "38.8%", top: pct(124) }} title="ESCUDO // PECHO" text="Zona editable: escudo del club" />
               )}

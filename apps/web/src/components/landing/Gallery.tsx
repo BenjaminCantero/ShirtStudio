@@ -7,7 +7,7 @@ import { SectionHeader } from "@/components/ui/SectionHeader";
 import { PLANTILLAS } from "@/lib/plantillas";
 
 const TIPO = { conjunto: "Conjunto", camiseta: "Camiseta", short: "Short" } as const;
-const PATRON = { solido: "Sólido", franjas: "Franjas", bandas: "Banda", hex: "Hexágonos" } as const;
+const PATRON = { solido: "Sólido", franjas: "Franjas", bandas: "Banda", hex: "Hexágonos", esports: "Esports" } as const;
 const CUELLO = { redondo: "Cuello redondo", v: "Cuello en V", polo: "Cuello polo" } as const;
 
 export function Gallery() {

@@ -2,12 +2,13 @@
 
 import { forwardRef, useCallback, useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
 import { KitPreview, type KitPatron } from "@/components/kit/KitPreview";
+import { KitCanvas3D, type KitCanvas3DHandle } from "@/components/kit/kit3d/KitCanvas3D";
 import { useReducedMotion } from "@/components/motion/useReducedMotion";
 import { Slider } from "@/components/ui/Slider";
 import type { Plantilla } from "@/lib/plantillas";
 import { Ico } from "./icons";
 import type { DisenoEditor } from "./useDisenoEditor";
-import type { TabId } from "./ControlsPanel";
+import type { Logos, TabId } from "./ControlsPanel";
 
 const VISTAS = [
   { id: "frente", label: "Frente", short: "Frente", angle: 0 },
@@ -23,6 +24,7 @@ const ESTILOS: { id: KitPatron; label: string }[] = [
   { id: "franjas", label: "Franjas" },
   { id: "bandas", label: "Banda" },
   { id: "hex", label: "Hex" },
+  { id: "esports", label: "Esports" },
 ];
 const AUTO_SPEED = 20;
 
@@ -39,6 +41,7 @@ function vistaTexto(a: number) {
 export interface EditorViewerProps {
   editor: DisenoEditor;
   plantilla: Plantilla;
+  logos?: Logos;
   autoGiro: boolean;
   /** El usuario tomó el control (arrastre, vista fija): apaga el giro automático. */
   onAutoGiro: (v: boolean) => void;
@@ -46,27 +49,30 @@ export interface EditorViewerProps {
 }
 
 /**
- * Visor del editor: kit con giro 3D CSS por ángulo (drag, vistas, auto), HUD y hotspots.
- * TODO T09: punto de enchufe para R3F (reemplazar KitPreview/giro CSS por <Canvas> manteniendo este contenedor y los HUD/hotspots).
- * El ref apunta al contenedor del kit (su único <svg> es el que se exporta a PNG).
+ * Visor del editor: motor 3D WebGL2 procedural con giro libre, vistas, zoom, HUD y hotspots.
+ * Mantiene fallback automático a KitPreview SVG si WebGL2 no está disponible.
+ * El ref apunta al contenedor del kit (su <canvas> o <svg> es el que se exporta a PNG).
  */
 export const EditorViewer = forwardRef<HTMLDivElement, EditorViewerProps>(function EditorViewer(
-  { editor, plantilla, autoGiro, onAutoGiro, onIrATab },
+  { editor, plantilla, logos, autoGiro, onAutoGiro, onIrATab },
   kitRef,
 ) {
   const reduced = useReducedMotion();
   const [zoom, setZoom] = useState(100);
   const [vistaSel, setVistaSel] = useState<VistaId>("frente");
+  const [webglOk, setWebglOk] = useState(true);
   const { diseno } = editor;
   const auto = autoGiro && !reduced;
 
   const rotRef = useRef<HTMLDivElement>(null);
+  const canvas3dRef = useRef<KitCanvas3DHandle>(null);
   const modoRef = useRef<HTMLSpanElement>(null);
   const vistaRef = useRef<HTMLSpanElement>(null);
   const stageRef = useRef<HTMLDivElement>(null);
   const cbRef = useRef({ setVista: editor.setVista, onAutoGiro });
   const s = useRef({
     ang: 0,
+    pitch: 6,
     target: null as number | null,
     auto: false,
     drag: false,
@@ -75,6 +81,7 @@ export const EditorViewer = forwardRef<HTMLDivElement, EditorViewerProps>(functi
     running: false,
     last: 0,
     lastX: 0,
+    lastY: 0,
     back: false,
     sel: "frente",
   });
@@ -89,8 +96,9 @@ export const EditorViewer = forwardRef<HTMLDivElement, EditorViewerProps>(functi
     const a = norm(st.ang);
     const back = a > 90 && a < 270;
     const rot = back ? a - 180 : a <= 90 ? a : a - 360;
+    canvas3dRef.current?.setPose(a, st.pitch);
     const el = rotRef.current;
-    if (el) {
+    if (el && !webglOk) {
       el.style.transform = `rotateY(${rot.toFixed(2)}deg)`;
       el.style.filter = `brightness(${(1 - 0.4 * Math.abs(Math.sin((rot * Math.PI) / 180))).toFixed(3)})`;
     }
@@ -100,7 +108,7 @@ export const EditorViewer = forwardRef<HTMLDivElement, EditorViewerProps>(functi
       st.back = back;
       cbRef.current.setVista(back ? "espalda" : "frente");
     }
-  }, []);
+  }, [webglOk]);
 
   useEffect(() => {
     s.current.auto = auto;
@@ -176,6 +184,7 @@ export const EditorViewer = forwardRef<HTMLDivElement, EditorViewerProps>(functi
     st.drag = true;
     st.target = null;
     st.lastX = e.clientX;
+    st.lastY = e.clientY;
     e.currentTarget.setPointerCapture(e.pointerId);
     cbRef.current.onAutoGiro(false);
     st.auto = false;
@@ -185,7 +194,9 @@ export const EditorViewer = forwardRef<HTMLDivElement, EditorViewerProps>(functi
     const st = s.current;
     if (!st.drag) return;
     st.ang += (e.clientX - st.lastX) * 0.6;
+    st.pitch = Math.max(-18, Math.min(22, st.pitch + (e.clientY - st.lastY) * 0.25));
     st.lastX = e.clientX;
+    st.lastY = e.clientY;
     apply();
   };
   const onPointerUp = () => {
@@ -273,25 +284,51 @@ export const EditorViewer = forwardRef<HTMLDivElement, EditorViewerProps>(functi
         <div className="absolute inset-x-0 top-[16%] bottom-[9%] sm:top-[14%] flex items-center justify-center [perspective:1100px]">
           <div
             className="motion-safe:animate-float h-full max-w-full transition-transform duration-150 motion-reduce:transition-none"
-            style={{ aspectRatio: soloShort ? "300 / 240" : `400 / ${alto}`, transform: `scale(${zoom / 100})` }}
+            style={{
+              aspectRatio: soloShort ? "300 / 240" : `400 / ${alto}`,
+              transform: webglOk ? undefined : `scale(${zoom / 100})`,
+            }}
           >
             <div ref={rotRef} className="relative h-full w-full will-change-transform [transform-style:preserve-3d]">
               <div ref={kitRef} className="h-full w-full">
-                <KitPreview
-                  className="h-full w-full"
-                  colorCuerpo={diseno.colores.cuerpo}
-                  colorMangas={diseno.colores.mangas}
-                  colorVivos={diseno.colores.vivos}
-                  colorShort={diseno.colores.short}
-                  patron={diseno.patron}
-                  numero={diseno.numero}
-                  nombre={diseno.nombre}
-                  cuello={plantilla.cuello}
-                  manga={plantilla.manga}
-                  vista={editor.vista}
-                  mostrarShort={mostrarShort}
-                  soloShort={soloShort}
-                />
+                {webglOk ? (
+                  <KitCanvas3D
+                    ref={canvas3dRef}
+                    colorCuerpo={diseno.colores.cuerpo}
+                    colorMangas={diseno.colores.mangas}
+                    colorVivos={diseno.colores.vivos}
+                    colorShort={diseno.colores.short}
+                    patron={diseno.patron}
+                    numero={diseno.numero}
+                    nombre={diseno.nombre}
+                    cuello={plantilla.cuello}
+                    manga={plantilla.manga}
+                    mostrarShort={mostrarShort}
+                    soloShort={soloShort}
+                    zoom={zoom}
+                    logos={{
+                      escudo: logos?.escudo?.url,
+                      sponsor: logos?.sponsor?.url,
+                    }}
+                    onWebGLUnavailable={() => setWebglOk(false)}
+                  />
+                ) : (
+                  <KitPreview
+                    className="h-full w-full"
+                    colorCuerpo={diseno.colores.cuerpo}
+                    colorMangas={diseno.colores.mangas}
+                    colorVivos={diseno.colores.vivos}
+                    colorShort={diseno.colores.short}
+                    patron={diseno.patron}
+                    numero={diseno.numero}
+                    nombre={diseno.nombre}
+                    cuello={plantilla.cuello}
+                    manga={plantilla.manga}
+                    vista={editor.vista}
+                    mostrarShort={mostrarShort}
+                    soloShort={soloShort}
+                  />
+                )}
               </div>
               {!soloShort && frente && (
                 <Hotspot n={1} tone="primary" style={{ left: "38.8%", top: pct(124) }} title="Escudo" text="Pecho izquierdo" onClick={() => onIrATab("logos")} />
