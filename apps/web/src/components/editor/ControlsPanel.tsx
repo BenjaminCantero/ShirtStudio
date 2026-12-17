@@ -60,7 +60,7 @@ interface EyeDropperCtor {
 
 function EstiloTexto({ editor }: { editor: DisenoEditor }) {
   const uid = useId();
-  const { diseno } = editor;
+  const { appearance: diseno } = editor;
   return (
     <fieldset className="bg-surface-lowest border-outline-variant flex flex-col gap-3 rounded-xl border p-3">
       <legend className="sr-only">Estilo del texto</legend>
@@ -112,6 +112,8 @@ function EstiloTexto({ editor }: { editor: DisenoEditor }) {
           <Slider
             value={Math.round(diseno.grosorContorno * 1000)}
             onValueChange={(v) => editor.setGrosorContorno(v / 1000)}
+            onEditStart={() => editor.beginEdit("grosor")}
+            onEditEnd={editor.endEdit}
             min={0}
             max={20}
             step={1}
@@ -129,10 +131,14 @@ function ZonaColorCard({
   zona,
   value,
   onChange,
+  beginEdit,
+  endEdit,
 }: {
   zona: string;
   value: string;
   onChange: (v: string) => void;
+  beginEdit: () => void;
+  endEdit: () => void;
 }) {
   const uid = useId();
   const colorRef = useRef<HTMLInputElement>(null);
@@ -172,10 +178,14 @@ function ZonaColorCard({
             aria-invalid={invalid || undefined}
             onChange={(e) => {
               const v = e.target.value.startsWith("#") ? e.target.value : `#${e.target.value}`;
+              beginEdit();
               setDraft(v);
               if (HEX_RE.test(v)) onChange(v.toLowerCase());
             }}
-            onBlur={() => setDraft(null)}
+            onBlur={() => {
+              setDraft(null);
+              endEdit();
+            }}
             className={`bg-surface-high focus:border-primary w-[5.5rem] rounded-md border px-2 py-1 text-center font-mono text-[11px] uppercase outline-none transition-colors ${
               invalid ? "border-error text-error-fg" : "border-outline-variant text-on-surface"
             }`}
@@ -193,7 +203,12 @@ function ZonaColorCard({
             ref={colorRef}
             type="color"
             value={HEX_RE.test(value) ? value : "#000000"}
-            onChange={(e) => onChange(e.target.value)}
+            onChange={(e) => {
+              beginEdit();
+              onChange(e.target.value);
+            }}
+            onBlur={endEdit}
+            onPointerUp={endEdit}
             aria-label={`${zona}: selector de color`}
             tabIndex={-1}
             className="sr-only"
@@ -208,7 +223,10 @@ function ZonaColorCard({
             label={`${zona}: ${c.nombre}`}
             size="sm"
             selected={value.toLowerCase() === c.hex}
-            onSelect={onChange}
+            onSelect={(v) => {
+              endEdit();
+              onChange(v);
+            }}
           />
         ))}
       </div>
@@ -383,7 +401,7 @@ export function ControlsPanel({
   onTab: (t: TabId) => void;
 }) {
   const uid = useId();
-  const { diseno } = editor;
+  const { appearance: diseno } = editor;
 
   function onKeyDown(e: KeyboardEvent<HTMLDivElement>) {
     const i = TABS.findIndex((t) => t.id === tab);
@@ -447,6 +465,8 @@ export function ControlsPanel({
                 zona={z.label}
                 value={diseno.colores[z.id]}
                 onChange={(v) => editor.setColor(z.id, v)}
+                beginEdit={() => editor.beginEdit(`color:${z.id}`)}
+                endEdit={editor.endEdit}
               />
             ))}
             <PresetCard editor={editor} actual={plantilla} />
@@ -463,17 +483,26 @@ export function ControlsPanel({
               value={diseno.numero}
               maxLength={2}
               className="font-mono"
-              onChange={(e) => editor.setNumero(e.target.value.replace(/\D/g, "").slice(0, 2))}
+              onChange={(e) => {
+                editor.beginEdit("numero");
+                editor.setNumero(e.target.value.replace(/\D/g, "").slice(0, 2));
+              }}
+              onBlur={editor.endEdit}
               helper="El color del dorsal se ajusta solo para contrastar con el cuerpo."
             />
             <Input
+              disabled={plantilla.tipo === "short"}
               id={`${uid}-nombre`}
               label="Nombre (máx. 12 letras)"
               autoComplete="off"
               value={diseno.nombre}
               maxLength={12}
               className="font-mono uppercase"
-              onChange={(e) => editor.setNombre(e.target.value.slice(0, 12))}
+              onChange={(e) => {
+                editor.beginEdit("nombre");
+                editor.setNombre(Array.from(e.target.value).slice(0, 12).join(""));
+              }}
+              onBlur={editor.endEdit}
               helper={`${diseno.nombre.length}/12`}
             />
             <EstiloTexto editor={editor} />
@@ -494,10 +523,10 @@ export function ControlsPanel({
               logo={logos.sponsor}
               onChange={onLogo}
             />
-            {/* TODO (API): subir a almacenamiento y guardar la URL en el diseño. */}
+
             <p className="text-on-surface-variant text-xs">
-              Por ahora los archivos solo se previsualizan aquí. Aparecerán sobre la prenda con el
-              visor 3D.
+              Los logos solo se previsualizan durante esta sesión. No se guardan en Mis diseños y se
+              perderán al recargar la página.
             </p>
           </div>
         )}

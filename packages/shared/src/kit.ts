@@ -99,11 +99,24 @@ export const LayerSchema = z.discriminatedUnion("type", [
   TextLayerSchema,
   ImageLayerSchema,
 ]);
+/** Estilo del editor independiente de la existencia de nombre o dorsal. */
+export const KitTypographySchema = z.strictObject({
+  font_id: identifier,
+  outline_color: HexColor.nullable(),
+  outline_width: z.number().min(0).max(0.02),
+});
+export type KitTypography = z.infer<typeof KitTypographySchema>;
+export const DEFAULT_KIT_TYPOGRAPHY: KitTypography = {
+  font_id: "bebas-neue",
+  outline_color: null,
+  outline_width: 0.005,
+};
 export const KitDesignSchema = z.strictObject({
   schema_version: z.literal(2),
   template_id: z.uuid(),
   template_version: z.int().positive(),
   layers: z.array(LayerSchema),
+  typography: KitTypographySchema.optional(),
 });
 
 /** Subcontrato de catálogo requerido para validar; no sustituye el manifiesto GLB/UV. */
@@ -189,6 +202,8 @@ export function createKitDesignSchema(
       ctx.addIssue({ code: "custom", message, path });
     if (design.template_id !== template.id || design.template_version !== template.version)
       error("La versión de plantilla no coincide", ["template_id"]);
+    if (design.typography && !template.font_ids.includes(design.typography.font_id))
+      error("Fuente no autorizada", ["typography", "font_id"]);
     const ids = new Set<string>();
     const indices = new Set<number>();
     const counts = new Map<string, number>();
@@ -255,4 +270,16 @@ export function validateKitDesign(
   context?: KitValidationContext,
 ) {
   return createKitDesignSchema(template, context).safeParse(input);
+}
+
+/** Los v2 anteriores conservan el estilo que ya tenían en sus capas. */
+export function resolveKitTypography(design: KitDesign): KitTypography {
+  if (design.typography) return design.typography;
+  const number = design.layers.find((l) => l.type === "dorsal");
+  const name = design.layers.find((l) => l.type === "nombre");
+  return {
+    font_id: number?.font_id ?? name?.font_id ?? DEFAULT_KIT_TYPOGRAPHY.font_id,
+    outline_color: number?.outline_color ?? null,
+    outline_width: number?.outline_width ?? DEFAULT_KIT_TYPOGRAPHY.outline_width,
+  };
 }

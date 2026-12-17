@@ -499,3 +499,85 @@ describe("Store de kit con Zustand y zundo", () => {
     expect(() => missing.getState().setName("camiseta", "José")).toThrow("posición o fuente");
   });
 });
+
+describe("Acciones atómicas de los controles del editor", () => {
+  it("mangas y patrón se editan en un solo paso y deshacer restaura ambos", () => {
+    const { store } = fixture();
+    const initial = store.getState().design;
+    store.getState().setEditorColor("mangas", "#123456");
+    const next = store.getState().design;
+    expect(
+      next.layers.find((l) => l.type === "color_base" && l.piece_id === "camiseta"),
+    ).toMatchObject({
+      regions: { manga_izquierda: "#123456", manga_derecha: "#123456" },
+    });
+    expect(next.layers.find((l) => l.type === "patron")).toMatchObject({
+      secondary_color: "#123456",
+    });
+    expect(store.temporal.getState().pastStates).toHaveLength(1);
+    store.getState().undo();
+    expect(store.getState().design).toEqual(initial);
+    store.getState().redo();
+    expect(store.getState().design).toEqual(next);
+    store.getState().setEditorColor("vivos", "#ABCDEF");
+    expect(store.getState().design.layers.find((l) => l.type === "patron")).toMatchObject({
+      accent_color: "#ABCDEF",
+    });
+    store.getState().setEditorColor("cuerpo", "#654321");
+    store.getState().setEditorColor("short", "#001122");
+  });
+  it("estilo independiente, eliminación automática de contorno y rechazo atómico", () => {
+    const { store } = fixture();
+    store
+      .getState()
+      .setTypography({ font_id: "anton", outline_color: "#abcdef", outline_width: 0.012 });
+    const next = store.getState().design;
+    expect(next.typography?.outline_color).toBe("#ABCDEF");
+    expect(next.layers.find((l) => l.type === "dorsal")).toMatchObject({
+      font_id: "anton",
+      outline_color: "#ABCDEF",
+    });
+    expect(() => store.getState().setTypography({ font_id: "desconocida" })).toThrow();
+    expect(store.getState().design).toBe(next);
+    store.getState().setTypography({ outline_color: null });
+    expect(store.getState().design.layers.find((l) => l.type === "dorsal")).not.toHaveProperty(
+      "outline_color",
+    );
+    store.getState().undo();
+    expect(store.getState().design).toEqual(next);
+  });
+});
+
+describe("Agrupación de campos continuos", () => {
+  it("conserva un paso por gesto y cierra al deshacer, rehacer y abrir", () => {
+    const { store } = fixture();
+    const initial = store.getState().design;
+    const state = store.getState();
+    state.beginEdit("nombre");
+    state.setName("camiseta", "A");
+    state.setName("camiseta", "AB");
+    state.setName("camiseta", "ABC");
+    expect(store.temporal.getState().pastStates).toHaveLength(1);
+    expect(store.temporal.getState().isTracking).toBe(false);
+    state.undo();
+    expect(store.getState().design).toEqual(initial);
+    expect(store.temporal.getState().isTracking).toBe(true);
+    state.redo();
+    expect(store.getState().design.layers.find((l) => l.type === "nombre")).toMatchObject({
+      content: "ABC",
+    });
+    state.beginEdit("color");
+    state.setEditorColor("cuerpo", "#123456");
+    state.setEditorColor("cuerpo", "#654321");
+    state.endEdit();
+    expect(store.temporal.getState().pastStates).toHaveLength(2);
+    state.beginEdit("grosor");
+    state.setTypography({ outline_width: 0.008 });
+    state.openDesign(initial);
+    expect(store.temporal.getState().isTracking).toBe(true);
+    expect(store.temporal.getState().pastStates).toHaveLength(0);
+    state.beginEdit("sin cambios");
+    state.endEdit();
+    expect(store.temporal.getState().pastStates).toHaveLength(0);
+  });
+});
