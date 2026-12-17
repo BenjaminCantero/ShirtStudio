@@ -75,11 +75,7 @@ export function EditorToolbar({
 }: EditorToolbarProps) {
   return (
     <div className="bg-surface-lowest border-outline-variant flex shrink-0 flex-wrap items-center gap-x-3 gap-y-2 border-b px-3 py-2 sm:px-4">
-      <Link
-        href="/catalogo"
-        className={squareBtn}
-        title="Volver a plantillas"
-      >
+      <Link href="/catalogo" className={squareBtn} title="Volver a plantillas">
         <Ico name="back" />
         <span className="sr-only">Volver a plantillas</span>
       </Link>
@@ -100,16 +96,30 @@ export function EditorToolbar({
             maxLength={60}
             aria-label="Nombre del diseño"
             onChange={(e) => onNombreDiseno(e.target.value)}
-            className="bg-surface-high border-outline-variant text-on-surface hover:border-outline-strong focus:border-primary min-w-0 flex-1 rounded-full border px-3.5 py-1.5 font-mono text-xs transition-colors outline-none sm:w-56 sm:flex-none"
+            className="bg-surface-high border-outline-variant text-on-surface hover:border-outline-strong focus:border-primary min-w-0 flex-1 rounded-full border px-3.5 py-1.5 font-mono text-xs outline-none transition-colors sm:w-56 sm:flex-none"
           />
         </label>
       </div>
 
       <div className="flex gap-1.5">
-        <button type="button" className={squareBtn} onClick={onUndo} disabled={!puedeDeshacer} title="Deshacer (Ctrl+Z)" aria-label="Deshacer">
+        <button
+          type="button"
+          className={squareBtn}
+          onClick={onUndo}
+          disabled={!puedeDeshacer}
+          title="Deshacer (Ctrl+Z)"
+          aria-label="Deshacer"
+        >
           <Ico name="undo" />
         </button>
-        <button type="button" className={squareBtn} onClick={onRedo} disabled={!puedeRehacer} title="Rehacer (Ctrl+Shift+Z)" aria-label="Rehacer">
+        <button
+          type="button"
+          className={squareBtn}
+          onClick={onRedo}
+          disabled={!puedeRehacer}
+          title="Rehacer (Ctrl+Shift+Z)"
+          aria-label="Rehacer"
+        >
           <Ico name="redo" />
         </button>
       </div>
@@ -120,7 +130,9 @@ export function EditorToolbar({
           onChange={onAutoGiro}
           icon="spin"
           disabled={autoGiroBloqueado}
-          title={autoGiroBloqueado ? "Desactivado por tu preferencia de movimiento reducido" : undefined}
+          title={
+            autoGiroBloqueado ? "Desactivado por tu preferencia de movimiento reducido" : undefined
+          }
         >
           Giro auto
         </Toggle>
@@ -129,7 +141,10 @@ export function EditorToolbar({
             Mostrar short
           </Toggle>
         )}
-        <div aria-live="polite" className="text-on-surface-variant hidden items-center gap-2 font-mono text-[11px] tracking-[0.06em] sm:flex">
+        <div
+          aria-live="polite"
+          className="text-on-surface-variant hidden items-center gap-2 font-mono text-[11px] tracking-[0.06em] sm:flex"
+        >
           <span
             className={`h-1.5 w-1.5 rounded-full ${guardado ? "bg-tertiary animate-pulse" : "bg-on-surface-variant"}`}
             aria-hidden="true"

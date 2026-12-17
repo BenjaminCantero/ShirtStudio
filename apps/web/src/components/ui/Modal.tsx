@@ -18,7 +18,15 @@ const SIZE_CLASS = { md: "max-w-md", lg: "max-w-xl", xl: "max-w-3xl" } as const;
 const FOCUSABLE =
   'a[href],button:not([disabled]),input:not([disabled]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"])';
 
-export function Modal({ open, onClose, title, children, className, mostrarCerrar = false, size = "md" }: ModalProps) {
+export function Modal({
+  open,
+  onClose,
+  title,
+  children,
+  className,
+  mostrarCerrar = false,
+  size = "md",
+}: ModalProps) {
   const titleId = useId();
   const dialogRef = useRef<HTMLDivElement>(null);
   const onCloseRef = useRef(onClose);
@@ -63,7 +71,11 @@ export function Modal({ open, onClose, title, children, className, mostrarCerrar
     const raf = requestAnimationFrame(() => {
       const root = dialogRef.current;
       if (root && !root.contains(document.activeElement)) {
-        (root.querySelector<HTMLElement>("[data-autofocus]") ?? root.querySelector<HTMLElement>(FOCUSABLE) ?? root).focus();
+        (
+          root.querySelector<HTMLElement>("[data-autofocus]") ??
+          root.querySelector<HTMLElement>(FOCUSABLE) ??
+          root
+        ).focus();
       }
     });
     return () => {
@@ -84,7 +96,7 @@ export function Modal({ open, onClose, title, children, className, mostrarCerrar
         onClick={onClose}
       >
         <div
-          className="fixed inset-0 bg-background/80 backdrop-blur-sm transition-opacity"
+          className="bg-background/80 fixed inset-0 backdrop-blur-sm transition-opacity"
           aria-hidden="true"
         />
         <div
@@ -113,7 +125,16 @@ export function Modal({ open, onClose, title, children, className, mostrarCerrar
                 aria-label="Cerrar"
                 className="text-on-surface-variant hover:text-on-surface focus-visible:outline-primary -mr-2 inline-flex h-8 w-8 items-center justify-center rounded-md transition-colors focus-visible:outline-2 focus-visible:outline-offset-2"
               >
-                <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" aria-hidden="true">
+                <svg
+                  width="16"
+                  height="16"
+                  viewBox="0 0 16 16"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.75"
+                  strokeLinecap="round"
+                  aria-hidden="true"
+                >
                   <path d="M3 3l10 10M13 3L3 13" />
                 </svg>
               </button>

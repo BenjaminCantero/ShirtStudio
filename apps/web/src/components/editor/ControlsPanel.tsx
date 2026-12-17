@@ -175,7 +175,9 @@ function PresetCard({ editor, actual }: { editor: DisenoEditor; actual: Plantill
       <label htmlFor={id} className="text-on-surface text-sm font-semibold">
         Preset
       </label>
-      <p className="text-on-surface-variant mt-0.5 text-xs">Aplica los colores y el patrón de otra plantilla.</p>
+      <p className="text-on-surface-variant mt-0.5 text-xs">
+        Aplica los colores y el patrón de otra plantilla.
+      </p>
       <div className="mt-3 flex items-center gap-2">
         <select
           id={id}
@@ -194,8 +196,19 @@ function PresetCard({ editor, actual }: { editor: DisenoEditor; actual: Plantill
         </Button>
       </div>
       <div className="mt-3 flex gap-1.5" aria-hidden="true">
-        {([elegida.preset.colores.cuerpo, elegida.preset.colores.mangas, elegida.preset.colores.vivos, elegida.preset.colores.short] as string[]).map((hex, i) => (
-          <span key={i} className="border-outline-strong h-4 w-4 rounded-full border" style={{ backgroundColor: hex }} />
+        {(
+          [
+            elegida.preset.colores.cuerpo,
+            elegida.preset.colores.mangas,
+            elegida.preset.colores.vivos,
+            elegida.preset.colores.short,
+          ] as string[]
+        ).map((hex, i) => (
+          <span
+            key={i}
+            className="border-outline-strong h-4 w-4 rounded-full border"
+            style={{ backgroundColor: hex }}
+          />
         ))}
       </div>
     </div>
@@ -404,8 +417,18 @@ export function ControlsPanel({
 
         {tab === "logos" && (
           <div className="flex flex-col gap-3">
-            <LogoUpload slot="escudo" titulo="Escudo del club" logo={logos.escudo} onChange={onLogo} />
-            <LogoUpload slot="sponsor" titulo="Sponsor frontal" logo={logos.sponsor} onChange={onLogo} />
+            <LogoUpload
+              slot="escudo"
+              titulo="Escudo del club"
+              logo={logos.escudo}
+              onChange={onLogo}
+            />
+            <LogoUpload
+              slot="sponsor"
+              titulo="Sponsor frontal"
+              logo={logos.sponsor}
+              onChange={onLogo}
+            />
             {/* TODO (API): subir a almacenamiento y guardar la URL en el diseño. */}
             <p className="text-on-surface-variant text-xs">
               Por ahora los archivos solo se previsualizan aquí. Aparecerán sobre la prenda con el
@@ -428,7 +451,9 @@ export function ControlsPanel({
                   aria-pressed={on}
                   onClick={() => editor.setPatron(p.id)}
                   className={`bg-surface-lowest group flex items-center gap-3 rounded-xl border p-2.5 text-left transition-colors ${
-                    on ? "border-primary bg-primary/5" : "border-outline-variant hover:border-outline-strong"
+                    on
+                      ? "border-primary bg-primary/5"
+                      : "border-outline-variant hover:border-outline-strong"
                   }`}
                 >
                   <span className="bg-surface-high flex h-16 w-16 shrink-0 items-center justify-center rounded-lg">

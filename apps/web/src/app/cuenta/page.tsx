@@ -30,85 +30,87 @@ export default function CuentaPage() {
 
   return (
     <Atmosfera>
-    <main className="mx-auto w-full max-w-3xl px-4 pb-16 pt-10 sm:px-6 lg:px-8">
-      <ChipHud>Sesión activa // perfil</ChipHud>
-      <h1 className="text-on-surface mt-5 mb-2 text-4xl leading-[1.05] font-black tracking-tight uppercase sm:text-5xl">Mi cuenta</h1>
-      <p className="text-on-surface-variant mb-8 text-base">
-        Tus datos de perfil y acceso.{" "}
-        <Link
-          href="/mis-disenos"
-          className="text-primary hover:text-primary-strong underline-offset-4 hover:underline"
-        >
-          Ir a Mis diseños
-        </Link>
-      </p>
-
-      <div className="space-y-6">
-        <Panel padded className="shadow-xl shadow-black/30">
-          <h2 className={H2}>Perfil</h2>
-          <form onSubmit={guardar} noValidate>
-            <div className="grid gap-4 md:grid-cols-2">
-              <Input
-                id="cuenta-nombre"
-                label="Nombre"
-                autoComplete="name"
-                value={nombre}
-                onChange={(e) => setNombre(e.target.value)}
-                placeholder="Tu nombre"
-                error={errores.nombre}
-                className="text-base"
-              />
-              <Input
-                id="cuenta-correo"
-                label="Correo electrónico"
-                type="email"
-                autoComplete="email"
-                value={correo}
-                onChange={(e) => setCorreo(e.target.value)}
-                placeholder="tu@correo.cl"
-                error={errores.correo}
-                className="text-base"
-              />
-            </div>
-            <div className="mt-6">
-              <Button variant="glow" type="submit">
-                Guardar cambios
-              </Button>
-            </div>
-          </form>
-        </Panel>
-
-        <Panel padded className="shadow-xl shadow-black/30">
-          <h2 className={H2}>Seguridad</h2>
-          <Button
-            variant="secondary"
-            onClick={() => toast({ type: "info", message: "Funcionalidad en desarrollo" })}
+      <main className="mx-auto w-full max-w-3xl px-4 pb-16 pt-10 sm:px-6 lg:px-8">
+        <ChipHud>Sesión activa // perfil</ChipHud>
+        <h1 className="text-on-surface mb-2 mt-5 text-4xl font-black uppercase leading-[1.05] tracking-tight sm:text-5xl">
+          Mi cuenta
+        </h1>
+        <p className="text-on-surface-variant mb-8 text-base">
+          Tus datos de perfil y acceso.{" "}
+          <Link
+            href="/mis-disenos"
+            className="text-primary hover:text-primary-strong underline-offset-4 hover:underline"
           >
-            Cambiar contraseña
-          </Button>
-        </Panel>
+            Ir a Mis diseños
+          </Link>
+        </p>
 
-        <Panel padded className="shadow-xl shadow-black/30">
-          <h2 className={H2}>Sesión</h2>
-          <Button
-            variant="secondary"
-            onClick={() => toast({ type: "info", message: "Sesión cerrada" })}
-          >
-            Cerrar sesión
-          </Button>
-        </Panel>
+        <div className="space-y-6">
+          <Panel padded className="shadow-xl shadow-black/30">
+            <h2 className={H2}>Perfil</h2>
+            <form onSubmit={guardar} noValidate>
+              <div className="grid gap-4 md:grid-cols-2">
+                <Input
+                  id="cuenta-nombre"
+                  label="Nombre"
+                  autoComplete="name"
+                  value={nombre}
+                  onChange={(e) => setNombre(e.target.value)}
+                  placeholder="Tu nombre"
+                  error={errores.nombre}
+                  className="text-base"
+                />
+                <Input
+                  id="cuenta-correo"
+                  label="Correo electrónico"
+                  type="email"
+                  autoComplete="email"
+                  value={correo}
+                  onChange={(e) => setCorreo(e.target.value)}
+                  placeholder="tu@correo.cl"
+                  error={errores.correo}
+                  className="text-base"
+                />
+              </div>
+              <div className="mt-6">
+                <Button variant="glow" type="submit">
+                  Guardar cambios
+                </Button>
+              </div>
+            </form>
+          </Panel>
 
-        <Panel padded className="border-error/40">
-          <h2 className={H2}>Eliminar cuenta</h2>
-          <p className="text-on-surface-variant mb-4 text-sm">
-            Borra tu cuenta y tus diseños guardados. No se puede deshacer. Aún no está disponible.
-          </p>
-          <Button variant="danger" disabled className="disabled:opacity-70">
-            Eliminar cuenta
-          </Button>
-        </Panel>
-      </div>
-    </main>
+          <Panel padded className="shadow-xl shadow-black/30">
+            <h2 className={H2}>Seguridad</h2>
+            <Button
+              variant="secondary"
+              onClick={() => toast({ type: "info", message: "Funcionalidad en desarrollo" })}
+            >
+              Cambiar contraseña
+            </Button>
+          </Panel>
+
+          <Panel padded className="shadow-xl shadow-black/30">
+            <h2 className={H2}>Sesión</h2>
+            <Button
+              variant="secondary"
+              onClick={() => toast({ type: "info", message: "Sesión cerrada" })}
+            >
+              Cerrar sesión
+            </Button>
+          </Panel>
+
+          <Panel padded className="border-error/40">
+            <h2 className={H2}>Eliminar cuenta</h2>
+            <p className="text-on-surface-variant mb-4 text-sm">
+              Borra tu cuenta y tus diseños guardados. No se puede deshacer. Aún no está disponible.
+            </p>
+            <Button variant="danger" disabled className="disabled:opacity-70">
+              Eliminar cuenta
+            </Button>
+          </Panel>
+        </div>
+      </main>
     </Atmosfera>
   );
 }

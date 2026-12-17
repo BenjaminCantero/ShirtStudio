@@ -173,37 +173,19 @@ function perspectiveMat4(fovRad: number, aspect: number, near: number, far: numb
 function modelMat4(yawDeg: number, pitchDeg: number, scale: number): Float32Array {
   const y = (yawDeg * Math.PI) / 180;
   const x = (pitchDeg * Math.PI) / 180;
-  const cy = Math.cos(y), sy = Math.sin(y);
-  const cx = Math.cos(x), sx = Math.sin(x);
+  const cy = Math.cos(y),
+    sy = Math.sin(y);
+  const cx = Math.cos(x),
+    sx = Math.sin(x);
 
-  const rotY = new Float32Array([
-    cy, 0, -sy, 0,
-    0, 1, 0, 0,
-    sy, 0, cy, 0,
-    0, 0, 0, 1,
-  ]);
-  const rotX = new Float32Array([
-    1, 0, 0, 0,
-    0, cx, sx, 0,
-    0, -sx, cx, 0,
-    0, 0, 0, 1,
-  ]);
-  const sc = new Float32Array([
-    scale, 0, 0, 0,
-    0, scale, 0, 0,
-    0, 0, scale, 0,
-    0, 0, 0, 1,
-  ]);
+  const rotY = new Float32Array([cy, 0, -sy, 0, 0, 1, 0, 0, sy, 0, cy, 0, 0, 0, 0, 1]);
+  const rotX = new Float32Array([1, 0, 0, 0, 0, cx, sx, 0, 0, -sx, cx, 0, 0, 0, 0, 1]);
+  const sc = new Float32Array([scale, 0, 0, 0, 0, scale, 0, 0, 0, 0, scale, 0, 0, 0, 0, 1]);
   return mulMat4(sc, mulMat4(rotX, rotY));
 }
 
 function translateMat4(tx: number, ty: number, tz: number): Float32Array {
-  return new Float32Array([
-    1, 0, 0, 0,
-    0, 1, 0, 0,
-    0, 0, 1, 0,
-    tx, ty, tz, 1,
-  ]);
+  return new Float32Array([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, tx, ty, tz, 1]);
 }
 
 function useLoadedImage(url?: string): HTMLImageElement | null {

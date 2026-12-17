@@ -39,20 +39,36 @@ class MeshBuilder {
       const ib = indices[i + 1]! * 3;
       const ic = indices[i + 2]! * 3;
 
-      const ax = pos[ia]!, ay = pos[ia + 1]!, az = pos[ia + 2]!;
-      const bx = pos[ib]!, by = pos[ib + 1]!, bz = pos[ib + 2]!;
-      const cx = pos[ic]!, cy = pos[ic + 1]!, cz = pos[ic + 2]!;
+      const ax = pos[ia]!,
+        ay = pos[ia + 1]!,
+        az = pos[ia + 2]!;
+      const bx = pos[ib]!,
+        by = pos[ib + 1]!,
+        bz = pos[ib + 2]!;
+      const cx = pos[ic]!,
+        cy = pos[ic + 1]!,
+        cz = pos[ic + 2]!;
 
-      const abx = bx - ax, aby = by - ay, abz = bz - az;
-      const acx = cx - ax, acy = cy - ay, acz = cz - az;
+      const abx = bx - ax,
+        aby = by - ay,
+        abz = bz - az;
+      const acx = cx - ax,
+        acy = cy - ay,
+        acz = cz - az;
 
       const nx = aby * acz - abz * acy;
       const ny = abz * acx - abx * acz;
       const nz = abx * acy - aby * acx;
 
-      normals[ia]! += nx; normals[ia + 1]! += ny; normals[ia + 2]! += nz;
-      normals[ib]! += nx; normals[ib + 1]! += ny; normals[ib + 2]! += nz;
-      normals[ic]! += nx; normals[ic + 1]! += ny; normals[ic + 2]! += nz;
+      normals[ia]! += nx;
+      normals[ia + 1]! += ny;
+      normals[ia + 2]! += nz;
+      normals[ib]! += nx;
+      normals[ib + 1]! += ny;
+      normals[ib + 2]! += nz;
+      normals[ic]! += nx;
+      normals[ic + 1]! += ny;
+      normals[ic + 2]! += nz;
     }
 
     // Suaviza costuras: vértices en la misma posición (UV distinto) comparten normal
@@ -65,17 +81,25 @@ class MeshBuilder {
     }
     for (const g of groups.values()) {
       if (g.length < 2) continue;
-      let sx = 0, sy = 0, sz = 0;
+      let sx = 0,
+        sy = 0,
+        sz = 0;
       for (const v of g) {
-        sx += normals[v * 3]!; sy += normals[v * 3 + 1]!; sz += normals[v * 3 + 2]!;
+        sx += normals[v * 3]!;
+        sy += normals[v * 3 + 1]!;
+        sz += normals[v * 3 + 2]!;
       }
       for (const v of g) {
-        normals[v * 3] = sx; normals[v * 3 + 1] = sy; normals[v * 3 + 2] = sz;
+        normals[v * 3] = sx;
+        normals[v * 3 + 1] = sy;
+        normals[v * 3 + 2] = sz;
       }
     }
 
     for (let i = 0; i < normals.length; i += 3) {
-      const nx = normals[i]!, ny = normals[i + 1]!, nz = normals[i + 2]!;
+      const nx = normals[i]!,
+        ny = normals[i + 1]!,
+        nz = normals[i + 2]!;
       const len = Math.hypot(nx, ny, nz) || 1;
       normals[i] = nx / len;
       normals[i + 1] = ny / len;
@@ -264,7 +288,8 @@ function addSleeve(mb: MeshBuilder, side: -1 | 1, manga: KitManga, yOffset: numb
       const sa = Math.sin(a);
 
       // Pliegues longitudinales suaves de la tela
-      const wr = 1 + 0.035 * Math.sin(a * 3 + t * 5) * (1 - t * 0.6) + 0.02 * Math.sin(a * 5 - t * 3);
+      const wr =
+        1 + 0.035 * Math.sin(a * 3 + t * 5) * (1 - t * 0.6) + 0.02 * Math.sin(a * 5 - t * 3);
       const x = cx + perpX * ca * rVert * wr;
       const y = cy + perpY * ca * rVert * wr;
       const z = cz + sa * rDepth * wr;

@@ -18,13 +18,19 @@ export function ColorSwatch({
   className,
 }: ColorSwatchProps) {
   const dim = size === "sm" ? "h-6 w-6" : "h-8 w-8";
-  const ring = selected
-    ? "outline outline-2 outline-offset-2 outline-primary"
-    : "";
+  const ring = selected ? "outline outline-2 outline-offset-2 outline-primary" : "";
   const base = `${dim} border-outline-strong inline-block shrink-0 rounded-full border ${ring} ${className ?? ""}`;
 
   if (!onSelect) {
-    return <span className={base} style={{ backgroundColor: color }} title={label} role="img" aria-label={label} />;
+    return (
+      <span
+        className={base}
+        style={{ backgroundColor: color }}
+        title={label}
+        role="img"
+        aria-label={label}
+      />
+    );
   }
   return (
     <button

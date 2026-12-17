@@ -29,7 +29,11 @@ function Ajustes() {
     <div className="flex flex-col items-center gap-3" aria-hidden="true">
       <div className="flex gap-2.5">
         {["#a78bfa", "#34d399", "#fafafa", "#ef4444", "#047857"].map((c) => (
-          <span key={c} className="border-outline-strong h-6 w-6 rounded-full border transition-transform duration-300 group-hover:scale-110" style={{ backgroundColor: c }} />
+          <span
+            key={c}
+            className="border-outline-strong h-6 w-6 rounded-full border transition-transform duration-300 group-hover:scale-110"
+            style={{ backgroundColor: c }}
+          />
         ))}
       </div>
       <div className="flex gap-2">
@@ -51,9 +55,21 @@ function Archivos() {
 }
 
 const PASOS: { titulo: string; texto: string; visual: ReactNode }[] = [
-  { titulo: "Elige una plantilla", texto: "Empieza por un conjunto, una camiseta o un short de fútbol ya armado.", visual: <Kits /> },
-  { titulo: "Personaliza", texto: "Cambia colores y patrón, añade dorsal, nombre, escudo y sponsors.", visual: <Ajustes /> },
-  { titulo: "Guarda y exporta", texto: "Guarda el diseño en Mis diseños y descárgalo como PNG o PDF.", visual: <Archivos /> },
+  {
+    titulo: "Elige una plantilla",
+    texto: "Empieza por un conjunto, una camiseta o un short de fútbol ya armado.",
+    visual: <Kits />,
+  },
+  {
+    titulo: "Personaliza",
+    texto: "Cambia colores y patrón, añade dorsal, nombre, escudo y sponsors.",
+    visual: <Ajustes />,
+  },
+  {
+    titulo: "Guarda y exporta",
+    texto: "Guarda el diseño en Mis diseños y descárgalo como PNG o PDF.",
+    visual: <Archivos />,
+  },
 ];
 
 export function HowItWorks() {
@@ -70,7 +86,7 @@ export function HowItWorks() {
         </Reveal>
         <ol className="relative mt-12 grid grid-cols-1 gap-5 md:grid-cols-3 md:gap-6">
           <div
-            className="border-outline absolute top-[3.1rem] right-[16%] left-[16%] hidden border-t border-dashed md:block"
+            className="border-outline absolute left-[16%] right-[16%] top-[3.1rem] hidden border-t border-dashed md:block"
             aria-hidden="true"
           />
           {PASOS.map((p, i) => (
@@ -78,11 +94,13 @@ export function HowItWorks() {
               <div className="bg-surface border-outline-variant card-lift group relative flex h-full flex-col rounded-3xl border p-6 sm:p-7">
                 <span
                   aria-hidden="true"
-                  className="from-primary to-tertiary relative z-10 mb-6 flex h-11 w-11 items-center justify-center rounded-full bg-linear-to-br font-mono text-sm font-bold text-on-primary shadow-[0_0_18px_rgba(167,139,250,0.35)]"
+                  className="from-primary to-tertiary bg-linear-to-br text-on-primary relative z-10 mb-6 flex h-11 w-11 items-center justify-center rounded-full font-mono text-sm font-bold shadow-[0_0_18px_rgba(167,139,250,0.35)]"
                 >
                   0{i + 1}
                 </span>
-                <h3 className="text-on-surface text-xl font-bold tracking-tight uppercase">{p.titulo}</h3>
+                <h3 className="text-on-surface text-xl font-bold uppercase tracking-tight">
+                  {p.titulo}
+                </h3>
                 <p className="text-on-surface-variant mt-2 text-sm leading-relaxed">{p.texto}</p>
                 <div className="bg-surface-lowest border-outline-variant mt-6 flex min-h-32 flex-1 items-center justify-center rounded-2xl border p-4 shadow-inner">
                   {p.visual}

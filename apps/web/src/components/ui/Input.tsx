@@ -13,10 +13,7 @@ export function Input({ label, error, helper, disabled, className, id, ...props 
   return (
     <div className="flex flex-col gap-1">
       {label && (
-        <label
-          htmlFor={inputId}
-          className="text-sm font-medium text-on-surface"
-        >
+        <label htmlFor={inputId} className="text-on-surface text-sm font-medium">
           {label}
         </label>
       )}
@@ -31,9 +28,7 @@ export function Input({ label, error, helper, disabled, className, id, ...props 
       {(error || helper) && (
         <p
           id={`${inputId}-message`}
-          className={`text-xs ${
-            error ? "text-error-fg font-medium" : "text-on-surface-variant"
-          }`}
+          className={`text-xs ${error ? "text-error-fg font-medium" : "text-on-surface-variant"}`}
         >
           {error ?? helper}
         </p>

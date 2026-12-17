@@ -36,7 +36,7 @@ export default function HomePage() {
       <div className="border-outline-variant bg-surface-lowest border-y py-4">
         <Marquee
           label="Opciones del editor"
-          className="text-on-surface-variant font-mono text-xs tracking-[0.14em] uppercase"
+          className="text-on-surface-variant font-mono text-xs uppercase tracking-[0.14em]"
           items={MARQUEE}
         />
       </div>

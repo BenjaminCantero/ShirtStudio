@@ -9,9 +9,7 @@ export interface PanelProps {
 
 export function Panel({ title, children, padded = false, className }: PanelProps) {
   return (
-    <section
-      className={`bg-surface border-outline-variant rounded-xl border ${className ?? ""}`}
-    >
+    <section className={`bg-surface border-outline-variant rounded-xl border ${className ?? ""}`}>
       {title && (
         <h3
           className={`border-outline-variant text-on-surface border-b px-4 pt-4 text-sm font-semibold ${padded ? "pb-2" : ""}`}

@@ -60,9 +60,7 @@ export function MisDisenosView() {
     e.preventDefault();
     const nombre = nombreNuevo.trim();
     if (!aRenombrar || !nombre) return;
-    setDisenos((prev) =>
-      prev.map((d) => (d.id === aRenombrar.id ? { ...d, nombre, hace: 0 } : d)),
-    );
+    setDisenos((prev) => prev.map((d) => (d.id === aRenombrar.id ? { ...d, nombre, hace: 0 } : d)));
     setARenombrar(null);
     toast({ type: "success", message: "Diseño renombrado" });
   };
@@ -86,18 +84,18 @@ export function MisDisenosView() {
   return (
     <div className="relative overflow-x-clip">
       <Orb tone="primary" className="-top-40 left-1/4 h-96 w-[34rem]" />
-      <Orb tone="tertiary" className="top-20 -right-32 h-72 w-72" />
+      <Orb tone="tertiary" className="-right-32 top-20 h-72 w-72" />
       <main className="relative mx-auto w-full max-w-7xl px-4 pb-20 pt-10 sm:px-6 lg:px-8">
         <header className="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
           <div className="max-w-2xl">
             <div className="bg-surface-high border-outline-variant mb-5 inline-flex items-center gap-2 rounded-full border px-3 py-1">
               <span className="bg-tertiary h-2 w-2 animate-pulse rounded-full" aria-hidden="true" />
-              <span className="text-tertiary font-mono text-[11px] tracking-wider uppercase">
+              <span className="text-tertiary font-mono text-[11px] uppercase tracking-wider">
                 Biblioteca local // {n} {n === 1 ? "diseño" : "diseños"}
               </span>
             </div>
             <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-              <h1 className="text-on-surface text-4xl leading-[1.05] font-black tracking-tight uppercase sm:text-5xl">
+              <h1 className="text-on-surface text-4xl font-black uppercase leading-[1.05] tracking-tight sm:text-5xl">
                 Mis diseños
               </h1>
               <span className="bg-primary/15 border-primary/40 text-primary-fixed rounded-full border px-3 py-1 font-mono text-sm font-semibold">
@@ -160,7 +158,7 @@ export function MisDisenosView() {
               </label>
               <svg
                 viewBox="0 0 24 24"
-                className="text-on-surface-variant pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2"
+                className="text-on-surface-variant pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2"
                 fill="none"
                 stroke="currentColor"
                 strokeWidth="2"
@@ -176,12 +174,14 @@ export function MisDisenosView() {
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
                 placeholder="Buscar por nombre"
-                className="bg-surface-high text-on-surface placeholder:text-on-surface-variant border-outline-strong focus:border-primary w-full rounded-lg border py-2 pr-3 pl-9 text-base"
+                className="bg-surface-high text-on-surface placeholder:text-on-surface-variant border-outline-strong focus:border-primary w-full rounded-lg border py-2 pl-9 pr-3 text-base"
               />
             </div>
             <Button
               variant="secondary"
-              onClick={() => toast({ type: "info", message: "Exportar todo estará disponible pronto" })}
+              onClick={() =>
+                toast({ type: "info", message: "Exportar todo estará disponible pronto" })
+              }
             >
               Exportar todo
               <span className="text-on-surface-variant font-mono text-[11px]">Próximamente</span>
@@ -196,7 +196,7 @@ export function MisDisenosView() {
         {n === 0 ? (
           <div className="border-outline-variant relative mt-8 flex flex-col items-center overflow-hidden rounded-2xl border border-dashed px-6 py-16 text-center">
             <div className="bg-dots absolute inset-0" aria-hidden="true" />
-            <h2 className="text-on-surface relative text-2xl font-black tracking-tight uppercase">
+            <h2 className="text-on-surface relative text-2xl font-black uppercase tracking-tight">
               Aún no tienes diseños
             </h2>
             <p className="text-on-surface-variant relative mt-2 max-w-sm text-sm">
@@ -235,7 +235,7 @@ export function MisDisenosView() {
               <LinkButton
                 href="/catalogo"
                 variant="ghost"
-                className="group border-outline-variant text-on-surface-variant hover:border-primary/50 hover:text-on-surface relative !flex h-full min-h-72 w-full flex-col gap-3 overflow-hidden !rounded-2xl border border-dashed p-6 text-center font-normal"
+                className="border-outline-variant text-on-surface-variant hover:border-primary/50 hover:text-on-surface group relative !flex h-full min-h-72 w-full flex-col gap-3 overflow-hidden !rounded-2xl border border-dashed p-6 text-center font-normal"
               >
                 <span className="bg-dots absolute inset-0 opacity-60" aria-hidden="true" />
                 <span
@@ -244,7 +244,7 @@ export function MisDisenosView() {
                 >
                   +
                 </span>
-                <span className="text-on-surface relative text-lg font-black tracking-tight uppercase">
+                <span className="text-on-surface relative text-lg font-black uppercase tracking-tight">
                   Crear nuevo diseño
                 </span>
                 <span className="relative max-w-[16rem] text-sm">
@@ -260,7 +260,7 @@ export function MisDisenosView() {
             <div className="bg-surface border-outline-variant gradient-border relative flex flex-col gap-6 overflow-hidden rounded-2xl border p-6 sm:p-8 md:flex-row md:items-center md:justify-between">
               <div className="bg-dots absolute inset-0 opacity-50" aria-hidden="true" />
               <div className="relative max-w-xl">
-                <h2 className="text-on-surface text-xl font-black tracking-tight uppercase sm:text-2xl">
+                <h2 className="text-on-surface text-xl font-black uppercase tracking-tight sm:text-2xl">
                   ¿Necesitas la equipación visitante?
                 </h2>
                 <p className="text-on-surface-variant mt-2 text-sm">
@@ -280,43 +280,47 @@ export function MisDisenosView() {
           </Reveal>
         )}
 
-      <Modal open={aRenombrar !== null} onClose={() => setARenombrar(null)} title="Renombrar diseño">
-        <form onSubmit={guardarNombre} className="space-y-4" noValidate>
-          <Input
-            id="renombrar-nombre"
-            label="Nombre del diseño"
-            value={nombreNuevo}
-            onChange={(e) => setNombreNuevo(e.target.value)}
-            error={nombreNuevo.trim() ? undefined : "Escribe un nombre"}
-            maxLength={60}
-            autoFocus
-            className="text-base"
-          />
-          <div className="flex justify-end gap-2">
-            <Button variant="ghost" onClick={() => setARenombrar(null)}>
+        <Modal
+          open={aRenombrar !== null}
+          onClose={() => setARenombrar(null)}
+          title="Renombrar diseño"
+        >
+          <form onSubmit={guardarNombre} className="space-y-4" noValidate>
+            <Input
+              id="renombrar-nombre"
+              label="Nombre del diseño"
+              value={nombreNuevo}
+              onChange={(e) => setNombreNuevo(e.target.value)}
+              error={nombreNuevo.trim() ? undefined : "Escribe un nombre"}
+              maxLength={60}
+              autoFocus
+              className="text-base"
+            />
+            <div className="flex justify-end gap-2">
+              <Button variant="ghost" onClick={() => setARenombrar(null)}>
+                Cancelar
+              </Button>
+              <Button variant="primary" type="submit" disabled={!nombreNuevo.trim()}>
+                Guardar nombre
+              </Button>
+            </div>
+          </form>
+        </Modal>
+
+        <Modal open={aEliminar !== null} onClose={() => setAEliminar(null)} title="Eliminar diseño">
+          <p className="text-on-surface-variant text-sm">
+            Vas a eliminar <strong className="text-on-surface">{aEliminar?.nombre}</strong>. Esta
+            acción no se puede deshacer.
+          </p>
+          <div className="mt-5 flex justify-end gap-2">
+            <Button variant="ghost" onClick={() => setAEliminar(null)}>
               Cancelar
             </Button>
-            <Button variant="primary" type="submit" disabled={!nombreNuevo.trim()}>
-              Guardar nombre
+            <Button variant="danger" onClick={eliminar}>
+              Eliminar diseño
             </Button>
           </div>
-        </form>
-      </Modal>
-
-      <Modal open={aEliminar !== null} onClose={() => setAEliminar(null)} title="Eliminar diseño">
-        <p className="text-on-surface-variant text-sm">
-          Vas a eliminar <strong className="text-on-surface">{aEliminar?.nombre}</strong>. Esta
-          acción no se puede deshacer.
-        </p>
-        <div className="mt-5 flex justify-end gap-2">
-          <Button variant="ghost" onClick={() => setAEliminar(null)}>
-            Cancelar
-          </Button>
-          <Button variant="danger" onClick={eliminar}>
-            Eliminar diseño
-          </Button>
-        </div>
-      </Modal>
+        </Modal>
       </main>
     </div>
   );

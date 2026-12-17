@@ -14,7 +14,7 @@ export function AuthShell({ hud, children }: { hud: string; children: ReactNode 
           <TarjetaAuth>{children}</TarjetaAuth>
         </div>
         <aside className="hidden lg:block" aria-label="Sobre CreateShirt">
-          <h2 className="text-on-surface mb-3 max-w-md text-4xl leading-[1.05] font-black tracking-tight uppercase">
+          <h2 className="text-on-surface mb-3 max-w-md text-4xl font-black uppercase leading-[1.05] tracking-tight">
             Tu equipación, <span className="text-gradient">donde la dejaste</span>
           </h2>
           <p className="text-on-surface-variant mb-8 max-w-md text-base">

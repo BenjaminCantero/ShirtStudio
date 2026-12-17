@@ -1,6 +1,14 @@
 "use client";
 
-import { forwardRef, useCallback, useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
+import {
+  forwardRef,
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type KeyboardEvent,
+  type PointerEvent,
+} from "react";
 import { KitPreview, type KitPatron } from "@/components/kit/KitPreview";
 import { KitCanvas3D, type KitCanvas3DHandle } from "@/components/kit/kit3d/KitCanvas3D";
 import { useReducedMotion } from "@/components/motion/useReducedMotion";
@@ -18,7 +26,12 @@ const VISTAS = [
 ] as const;
 type VistaId = (typeof VISTAS)[number]["id"] | "libre";
 
-const MODO: Record<string, string> = { frente: "FRENTE", espalda: "ESPALDA", izq: "MANGA IZQ", der: "MANGA DER" };
+const MODO: Record<string, string> = {
+  frente: "FRENTE",
+  espalda: "ESPALDA",
+  izq: "MANGA IZQ",
+  der: "MANGA DER",
+};
 const ESTILOS: { id: KitPatron; label: string }[] = [
   { id: "solido", label: "Sólido" },
   { id: "franjas", label: "Franjas" },
@@ -235,7 +248,7 @@ export const EditorViewer = forwardRef<HTMLDivElement, EditorViewerProps>(functi
         onPointerUp={onPointerUp}
         onPointerCancel={onPointerUp}
         onKeyDown={onKeyDown}
-        className="group/stage relative min-h-0 flex-1 cursor-grab touch-pan-y overflow-hidden select-none focus-visible:outline-offset-[-3px] active:cursor-grabbing"
+        className="group/stage relative min-h-0 flex-1 cursor-grab touch-pan-y select-none overflow-hidden focus-visible:outline-offset-[-3px] active:cursor-grabbing"
       >
         <div
           className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_center,var(--color-surface-high)_0%,var(--color-surface-lowest)_72%)]"
@@ -243,20 +256,29 @@ export const EditorViewer = forwardRef<HTMLDivElement, EditorViewerProps>(functi
         />
         <div className="bg-dots-primary absolute inset-0 opacity-30" aria-hidden="true" />
         <div
-          className="pointer-events-none absolute top-1/2 left-1/2 h-72 w-72 -translate-x-1/2 -translate-y-1/2 rounded-full opacity-25 blur-[110px] transition-colors duration-700"
+          className="pointer-events-none absolute left-1/2 top-1/2 h-72 w-72 -translate-x-1/2 -translate-y-1/2 rounded-full opacity-25 blur-[110px] transition-colors duration-700"
           style={{ backgroundColor: diseno.colores.cuerpo }}
           aria-hidden="true"
         />
-        <div className="bg-tertiary/10 pointer-events-none absolute -right-10 -bottom-10 h-56 w-56 rounded-full blur-[100px]" aria-hidden="true" />
+        <div
+          className="bg-tertiary/10 pointer-events-none absolute -bottom-10 -right-10 h-56 w-56 rounded-full blur-[100px]"
+          aria-hidden="true"
+        />
 
         {/* HUD superior */}
         <div className="pointer-events-none absolute inset-x-0 top-0 z-10 flex items-start justify-center gap-2 p-3 sm:justify-between sm:p-4">
-          <div className="bg-surface-high/80 border-outline-variant hidden rounded-lg border px-3 py-2 font-mono sm:block text-[11px] leading-5 tracking-[0.06em] backdrop-blur-md">
+          <div className="bg-surface-high/80 border-outline-variant hidden rounded-lg border px-3 py-2 font-mono text-[11px] leading-5 tracking-[0.06em] backdrop-blur-md sm:block">
             <div className="text-on-surface-variant">
-              MODO: <span ref={modoRef} className="text-primary font-semibold">FRENTE</span>
+              MODO:{" "}
+              <span ref={modoRef} className="text-primary font-semibold">
+                FRENTE
+              </span>
             </div>
             <div className="text-on-surface-variant">
-              VISTA: <span ref={vistaRef} className="text-tertiary font-semibold">FRONTAL</span>
+              VISTA:{" "}
+              <span ref={vistaRef} className="text-tertiary font-semibold">
+                FRONTAL
+              </span>
             </div>
           </div>
           <div
@@ -272,7 +294,9 @@ export const EditorViewer = forwardRef<HTMLDivElement, EditorViewerProps>(functi
                 aria-pressed={diseno.patron === p.id}
                 onClick={() => editor.setPatron(p.id)}
                 className={`rounded-md px-2 py-1.5 tracking-wider transition-colors sm:px-2.5 ${
-                  diseno.patron === p.id ? "bg-surface-highest text-primary font-bold" : "text-on-surface-variant hover:text-on-surface"
+                  diseno.patron === p.id
+                    ? "bg-surface-highest text-primary font-bold"
+                    : "text-on-surface-variant hover:text-on-surface"
                 }`}
               >
                 {p.label}
@@ -281,7 +305,7 @@ export const EditorViewer = forwardRef<HTMLDivElement, EditorViewerProps>(functi
           </div>
         </div>
 
-        <div className="absolute inset-x-0 top-[16%] bottom-[9%] sm:top-[14%] flex items-center justify-center [perspective:1100px]">
+        <div className="absolute inset-x-0 bottom-[9%] top-[16%] flex items-center justify-center [perspective:1100px] sm:top-[14%]">
           <div
             className="motion-safe:animate-float h-full max-w-full transition-transform duration-150 motion-reduce:transition-none"
             style={{
@@ -289,7 +313,10 @@ export const EditorViewer = forwardRef<HTMLDivElement, EditorViewerProps>(functi
               transform: webglOk ? undefined : `scale(${zoom / 100})`,
             }}
           >
-            <div ref={rotRef} className="relative h-full w-full will-change-transform [transform-style:preserve-3d]">
+            <div
+              ref={rotRef}
+              className="relative h-full w-full will-change-transform [transform-style:preserve-3d]"
+            >
               <div ref={kitRef} className="h-full w-full">
                 {webglOk ? (
                   <KitCanvas3D
@@ -331,16 +358,33 @@ export const EditorViewer = forwardRef<HTMLDivElement, EditorViewerProps>(functi
                 )}
               </div>
               {!soloShort && frente && (
-                <Hotspot n={1} tone="primary" style={{ left: "38.8%", top: pct(124) }} title="Escudo" text="Pecho izquierdo" onClick={() => onIrATab("logos")} />
+                <Hotspot
+                  n={1}
+                  tone="primary"
+                  style={{ left: "38.8%", top: pct(124) }}
+                  title="Escudo"
+                  text="Pecho izquierdo"
+                  onClick={() => onIrATab("logos")}
+                />
               )}
               {!soloShort && !frente && (
-                <Hotspot n={2} tone="tertiary" style={{ left: "50%", top: pct(172) }} title="Dorsal" text={`#${diseno.numero || "–"}${diseno.nombre ? ` ${diseno.nombre.toUpperCase()}` : ""}`} onClick={() => onIrATab("dorsal")} />
+                <Hotspot
+                  n={2}
+                  tone="tertiary"
+                  style={{ left: "50%", top: pct(172) }}
+                  title="Dorsal"
+                  text={`#${diseno.numero || "–"}${diseno.nombre ? ` ${diseno.nombre.toUpperCase()}` : ""}`}
+                  onClick={() => onIrATab("dorsal")}
+                />
               )}
             </div>
           </div>
         </div>
 
-        <div className="animate-breathe pointer-events-none absolute bottom-[7%] left-1/2 h-5 w-[40%] -translate-x-1/2 rounded-[50%] bg-black blur-md" aria-hidden="true" />
+        <div
+          className="animate-breathe pointer-events-none absolute bottom-[7%] left-1/2 h-5 w-[40%] -translate-x-1/2 rounded-[50%] bg-black blur-md"
+          aria-hidden="true"
+        />
         <span className="text-on-surface-variant/80 pointer-events-none absolute bottom-2 left-4 hidden font-mono text-[11px] tracking-[0.08em] transition-opacity group-active/stage:opacity-0 sm:block">
           Arrastra para girar
         </span>
@@ -348,7 +392,11 @@ export const EditorViewer = forwardRef<HTMLDivElement, EditorViewerProps>(functi
 
       {/* Barra inferior: vistas + zoom */}
       <div className="bg-surface-high/80 border-outline-variant flex shrink-0 flex-wrap items-center justify-center gap-x-6 gap-y-2 border-t px-3 py-2.5 backdrop-blur-md">
-        <div role="group" aria-label="Vista de la prenda" className="bg-surface-lowest flex rounded-lg p-1 font-mono text-[11px]">
+        <div
+          role="group"
+          aria-label="Vista de la prenda"
+          className="bg-surface-lowest flex rounded-lg p-1 font-mono text-[11px]"
+        >
           {VISTAS.map((v) => {
             const on = !auto && vistaSel === v.id;
             return (
@@ -358,7 +406,9 @@ export const EditorViewer = forwardRef<HTMLDivElement, EditorViewerProps>(functi
                 aria-pressed={on}
                 onClick={() => goTo(v.angle, v.id)}
                 className={`rounded-md px-2.5 py-1.5 tracking-wider transition-colors sm:px-3 ${
-                  on ? "bg-surface-highest text-primary font-bold" : "text-on-surface-variant hover:text-on-surface"
+                  on
+                    ? "bg-surface-highest text-primary font-bold"
+                    : "text-on-surface-variant hover:text-on-surface"
                 }`}
               >
                 <span className="sm:hidden">{v.short}</span>
@@ -409,12 +459,17 @@ function Hotspot({
       style={style}
     >
       <span className="relative flex h-6 w-6 items-center justify-center">
-        <span className={`absolute h-9 w-9 animate-ping rounded-full ${c.ping}`} aria-hidden="true" />
-        <span className={`text-on-primary relative flex h-6 w-6 items-center justify-center rounded-full font-mono text-[11px] font-bold shadow-lg ${c.dot}`}>
+        <span
+          className={`absolute h-9 w-9 animate-ping rounded-full ${c.ping}`}
+          aria-hidden="true"
+        />
+        <span
+          className={`text-on-primary relative flex h-6 w-6 items-center justify-center rounded-full font-mono text-[11px] font-bold shadow-lg ${c.dot}`}
+        >
           {n}
         </span>
       </span>
-      <span className="bg-surface-highest border-outline-variant pointer-events-none absolute top-full left-1/2 z-20 mt-1 hidden -translate-x-1/2 flex-col rounded-lg border px-3 py-1.5 text-left font-mono text-[11px] whitespace-nowrap shadow-xl group-hover/pin:flex group-focus-visible/pin:flex">
+      <span className="bg-surface-highest border-outline-variant pointer-events-none absolute left-1/2 top-full z-20 mt-1 hidden -translate-x-1/2 flex-col whitespace-nowrap rounded-lg border px-3 py-1.5 text-left font-mono text-[11px] shadow-xl group-hover/pin:flex group-focus-visible/pin:flex">
         <span className={`${c.t} font-semibold`}>{title}</span>
         <span className="text-on-surface-variant">{text}</span>
       </span>

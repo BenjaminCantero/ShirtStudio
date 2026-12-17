@@ -48,23 +48,23 @@ export function DisenoCard({ diseno: d, onDuplicar, onRenombrar, onEliminar, onE
   };
 
   return (
-    <article className="group bg-surface border-outline-variant card-lift flex h-full flex-col overflow-hidden rounded-2xl border">
-      <div className="bg-surface-lowest relative flex h-72 items-center justify-center overflow-hidden px-6 pt-6 pb-12">
+    <article className="bg-surface border-outline-variant card-lift group flex h-full flex-col overflow-hidden rounded-2xl border">
+      <div className="bg-surface-lowest relative flex h-72 items-center justify-center overflow-hidden px-6 pb-12 pt-6">
         {/* Luz del color del kit */}
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute top-1/2 left-1/2 h-56 w-56 -translate-x-1/2 -translate-y-1/2 rounded-full opacity-40 blur-[70px] transition-opacity duration-500 group-hover:opacity-70"
+          className="pointer-events-none absolute left-1/2 top-1/2 h-56 w-56 -translate-x-1/2 -translate-y-1/2 rounded-full opacity-40 blur-[70px] transition-opacity duration-500 group-hover:opacity-70"
           style={{ backgroundColor: d.colores.cuerpo }}
         />
         <div className="bg-dots-primary absolute inset-0 opacity-40" aria-hidden="true" />
 
-        <div className="absolute top-3 left-3 z-10">
+        <div className="absolute left-3 top-3 z-10">
           <Chip tone={final ? "tertiary" : "primary"} className="bg-surface-high/90 backdrop-blur">
             {final ? "Finalizado" : "Borrador"}
           </Chip>
         </div>
 
-        <div ref={menuRef} className="absolute top-3 right-3 z-20">
+        <div ref={menuRef} className="absolute right-3 top-3 z-20">
           <button
             type="button"
             aria-label={`Más acciones para ${d.nombre}`}
@@ -118,7 +118,7 @@ export function DisenoCard({ diseno: d, onDuplicar, onRenombrar, onEliminar, onE
           title={`Vista previa de ${d.nombre}`}
         />
 
-        <div className="bg-surface-high/80 border-outline-variant text-on-surface-variant absolute inset-x-0 bottom-0 flex items-center justify-between border-t px-4 py-2 font-mono text-[11px] tracking-[0.08em] uppercase backdrop-blur">
+        <div className="bg-surface-high/80 border-outline-variant text-on-surface-variant absolute inset-x-0 bottom-0 flex items-center justify-between border-t px-4 py-2 font-mono text-[11px] uppercase tracking-[0.08em] backdrop-blur">
           <span>Patrón: {PATRON_LABEL[d.patron]}</span>
           <span
             className="border-outline-strong h-3 w-3 rounded-full border"
@@ -131,7 +131,7 @@ export function DisenoCard({ diseno: d, onDuplicar, onRenombrar, onEliminar, onE
       <div className="flex flex-1 flex-col gap-4 p-5">
         <div className="min-w-0">
           <div className="flex items-start justify-between gap-3">
-            <h3 className="text-on-surface truncate text-lg font-black tracking-tight uppercase">
+            <h3 className="text-on-surface truncate text-lg font-black uppercase tracking-tight">
               {d.nombre}
             </h3>
             <Chip tone="none" className="shrink-0">
@@ -155,7 +155,11 @@ export function DisenoCard({ diseno: d, onDuplicar, onRenombrar, onEliminar, onE
         </dl>
 
         <div className="mt-auto flex flex-col gap-2">
-          <LinkButton href={`/editor?model=${d.plantilla}`} variant={final ? "primary" : "glow"} className="w-full">
+          <LinkButton
+            href={`/editor?model=${d.plantilla}`}
+            variant={final ? "primary" : "glow"}
+            className="w-full"
+          >
             {final ? "Abrir en editor" : "Continuar editando"}
           </LinkButton>
           <div className="grid grid-cols-3 gap-2">

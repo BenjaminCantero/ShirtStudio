@@ -41,8 +41,17 @@ export function legible(hex: string): string {
   return 0.2126 * r + 0.7152 * g + 0.0722 * b > 0.4 ? "#09090b" : "#fafafa";
 }
 
-const CONTORNO = { stroke: "rgba(250,250,250,0.16)", strokeWidth: 1.25, strokeLinejoin: "round" as const };
-const COSTURA = { stroke: "rgba(255,255,255,0.16)", strokeWidth: 0.9, strokeDasharray: "3 2.5", strokeLinecap: "round" as const };
+const CONTORNO = {
+  stroke: "rgba(250,250,250,0.16)",
+  strokeWidth: 1.25,
+  strokeLinejoin: "round" as const,
+};
+const COSTURA = {
+  stroke: "rgba(255,255,255,0.16)",
+  strokeWidth: 0.9,
+  strokeDasharray: "3 2.5",
+  strokeLinecap: "round" as const,
+};
 
 // Silueta atlética con caída de hombro, cintura entallada y bajo curvo.
 const BODY =
@@ -142,11 +151,7 @@ export function KitPreview({
             strokeOpacity="0.18"
             strokeWidth="1.1"
           />
-          <path
-            d="M12 4 L20 9 L20 19 L12 24 L4 19 L4 9 Z"
-            fill="#fff"
-            fillOpacity="0.04"
-          />
+          <path d="M12 4 L20 9 L20 19 L12 24 L4 19 L4 9 Z" fill="#fff" fillOpacity="0.04" />
         </pattern>
         <filter id={id("shadow")} x="-20%" y="-10%" width="140%" height="130%">
           <feDropShadow dx="0" dy="10" stdDeviation="10" floodColor="#000" floodOpacity="0.58" />
@@ -158,7 +163,10 @@ export function KitPreview({
           <>
             {/* Mangas */}
             {[false, true].map((espejo) => (
-              <g key={String(espejo)} transform={espejo ? "translate(400 0) scale(-1 1)" : undefined}>
+              <g
+                key={String(espejo)}
+                transform={espejo ? "translate(400 0) scale(-1 1)" : undefined}
+              >
                 <path d={sleeve} fill={colorMangas} {...CONTORNO} />
                 <path d={sleeve} fill={`url(#${id("mesh")})`} />
                 <path d={sleeve} fill={`url(#${id("light")})`} />
@@ -172,7 +180,14 @@ export function KitPreview({
             <g clipPath={`url(#${id("body")})`}>
               {patron === "franjas" &&
                 Array.from({ length: 6 }, (_, i) => (
-                  <rect key={i} x={116 + i * 30} y="28" width="15" height="320" fill={colorMangas} />
+                  <rect
+                    key={i}
+                    x={116 + i * 30}
+                    y="28"
+                    width="15"
+                    height="320"
+                    fill={colorMangas}
+                  />
                 ))}
               {patron === "bandas" && (
                 <>
@@ -181,7 +196,9 @@ export function KitPreview({
                   <rect x="100" y="190" width="200" height="7" fill={colorVivos} />
                 </>
               )}
-              {patron === "hex" && <rect x="100" y="28" width="200" height="320" fill={`url(#${id("hex")})`} />}
+              {patron === "hex" && (
+                <rect x="100" y="28" width="200" height="320" fill={`url(#${id("hex")})`} />
+              )}
               {patron === "esports" && (
                 <>
                   <path d="M100 96 L128 110 L138 226 L124 340 L100 340 Z" fill={colorMangas} />
@@ -210,11 +227,23 @@ export function KitPreview({
               {/* Costuras de sisas y paneles laterales */}
               <path d="M124 46 C120 74 118 98 117 122" {...COSTURA} />
               <path d="M276 46 C280 74 282 98 283 122" {...COSTURA} />
-              <path d="M123 134 C126 205 126 266 123 320" stroke="rgba(255,255,255,0.1)" strokeWidth="1" />
-              <path d="M277 134 C274 205 274 266 277 320" stroke="rgba(255,255,255,0.1)" strokeWidth="1" />
+              <path
+                d="M123 134 C126 205 126 266 123 320"
+                stroke="rgba(255,255,255,0.1)"
+                strokeWidth="1"
+              />
+              <path
+                d="M277 134 C274 205 274 266 277 320"
+                stroke="rgba(255,255,255,0.1)"
+                strokeWidth="1"
+              />
 
               {/* Dobladillo inferior */}
-              <path d="M110 318 Q200 328 290 318 L290 340 L110 340 Z" fill={colorVivos} opacity="0.92" />
+              <path
+                d="M110 318 Q200 328 290 318 L290 340 L110 340 Z"
+                fill={colorVivos}
+                opacity="0.92"
+              />
               <path d="M114 316 Q200 326 286 316" {...COSTURA} />
             </g>
 
@@ -235,7 +264,16 @@ export function KitPreview({
                   d="M157 30 L198 44 L193 76 L149 52 Z M243 30 L202 44 L207 76 L251 52 Z"
                   fill={`url(#${id("fold")})`}
                 />
-                <rect x="194.5" y="44" width="11" height="60" rx="2" fill={colorCuerpo} stroke={colorVivos} strokeWidth="2" />
+                <rect
+                  x="194.5"
+                  y="44"
+                  width="11"
+                  height="60"
+                  rx="2"
+                  fill={colorCuerpo}
+                  stroke={colorVivos}
+                  strokeWidth="2"
+                />
                 <circle cx="200" cy="64" r="2.2" fill={colorVivos} />
                 <circle cx="200" cy="83" r="2.2" fill={colorVivos} />
               </>
@@ -243,19 +281,33 @@ export function KitPreview({
             {frente && cuello === "redondo" && (
               <>
                 <path d="M164 35 C180 74 220 74 236 35 Z" fill="#09090b" fillOpacity="0.65" />
-                <path d="M157 34 C175 82 225 82 243 34 L234 31 C219 66 181 66 166 31 Z" fill={colorVivos} />
-                <path d="M157 34 C175 82 225 82 243 34" stroke="rgba(255,255,255,0.18)" strokeWidth="1" />
+                <path
+                  d="M157 34 C175 82 225 82 243 34 L234 31 C219 66 181 66 166 31 Z"
+                  fill={colorVivos}
+                />
+                <path
+                  d="M157 34 C175 82 225 82 243 34"
+                  stroke="rgba(255,255,255,0.18)"
+                  strokeWidth="1"
+                />
               </>
             )}
             {!frente && (
               <>
                 <path d="M164 35 C182 54 218 54 236 35 Z" fill="#09090b" fillOpacity="0.58" />
-                <path d="M159 34 C179 62 221 62 241 34 L234 31 C218 50 182 50 166 31 Z" fill={colorVivos} />
+                <path
+                  d="M159 34 C179 62 221 62 241 34 L234 31 C218 50 182 50 166 31 Z"
+                  fill={colorVivos}
+                />
               </>
             )}
 
             {/* Gráficos */}
-            <g fill={tinta} textAnchor="middle" style={{ fontFamily: "var(--font-sans), system-ui, sans-serif" }}>
+            <g
+              fill={tinta}
+              textAnchor="middle"
+              style={{ fontFamily: "var(--font-sans), system-ui, sans-serif" }}
+            >
               {frente ? (
                 <>
                   {/* Escudo con detalle interior */}
@@ -274,7 +326,11 @@ export function KitPreview({
                       strokeOpacity="0.35"
                       strokeWidth="1"
                     />
-                    <path d="M155 111 L157.4 116.5 L163 117 L158.6 120.7 L160 126 L155 123 L150 126 L151.4 120.7 L147 117 L152.6 116.5 Z" fill={tinta} fillOpacity="0.75" />
+                    <path
+                      d="M155 111 L157.4 116.5 L163 117 L158.6 120.7 L160 126 L155 123 L150 126 L151.4 120.7 L147 117 L152.6 116.5 Z"
+                      fill={tinta}
+                      fillOpacity="0.75"
+                    />
                   </g>
                   {num && (
                     <text x="244" y="125" fontSize="22" fontWeight="800" letterSpacing="1">
@@ -318,7 +374,11 @@ export function KitPreview({
               <rect x="105" y="352" width="190" height="145" fill={`url(#${id("mesh")})`} />
               <rect x="105" y="352" width="190" height="145" fill={`url(#${id("fold")})`} />
               <rect x="105" y="352" width="190" height="145" fill={`url(#${id("side")})`} />
-              <path d="M200 426 L186 486 L110 480 L130 356 L136 356 L122 480 L184 484 Z" fill="#000" fillOpacity="0.22" />
+              <path
+                d="M200 426 L186 486 L110 480 L130 356 L136 356 L122 480 L184 484 Z"
+                fill="#000"
+                fillOpacity="0.22"
+              />
               {/* Cinturilla elástica */}
               <path d="M126 354 H274 V375 H126 Z" fill={colorVivos} />
               <path d="M126 362 H274 M126 368 H274" stroke="rgba(0,0,0,0.18)" strokeWidth="1" />
