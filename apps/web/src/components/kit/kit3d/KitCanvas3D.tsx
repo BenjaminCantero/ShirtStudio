@@ -19,6 +19,12 @@ export interface KitCanvas3DProps {
   manga: KitManga;
   numero: string | number;
   nombre: string;
+  /** Tipografía del dorsal/nombre (`font_id` de las fuentes del visor). Solo la lee el visor R3F. */
+  fuente?: string;
+  /** Color del contorno (#RRGGBB); sin valor = automático. */
+  colorContorno?: string;
+  /** Grosor del contorno, fracción del lienzo (0–0,02). */
+  grosorContorno?: number;
   mostrarShort: boolean;
   soloShort?: boolean;
   /** Ángulo horizontal (yaw) inicial en grados. */

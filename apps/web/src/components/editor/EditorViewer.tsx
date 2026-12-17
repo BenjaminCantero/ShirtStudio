@@ -11,6 +11,7 @@ import {
 } from "react";
 import { KitPreview, type KitPatron } from "@/components/kit/KitPreview";
 import dynamic from "next/dynamic";
+import type { MarcadoresPantalla } from "@/components/kit/r3f/anclas";
 import type { KitCanvas3DHandle } from "@/components/kit/kit3d/KitCanvas3D";
 const KitCanvas3D = dynamic(() => import("@/components/kit/r3f/KitR3F").then((m) => m.KitR3F), {
   ssr: false,
@@ -106,6 +107,20 @@ export const EditorViewer = forwardRef<HTMLDivElement, EditorViewerProps>(functi
     sel: "frente",
   });
   const kickRef = useRef<() => void>(() => {});
+  const escudoRef = useRef<HTMLButtonElement>(null);
+  const dorsalRef = useRef<HTMLButtonElement>(null);
+  // Los marcadores siguen la prenda 3D: se posicionan por DOM, sin re-render de React.
+  const moverMarcadores = useCallback((m: MarcadoresPantalla) => {
+    for (const [el, p] of [
+      [escudoRef.current, m.escudo],
+      [dorsalRef.current, m.dorsal],
+    ] as const) {
+      if (!el) continue;
+      el.style.left = `${p.x.toFixed(2)}%`;
+      el.style.top = `${p.y.toFixed(2)}%`;
+      el.style.visibility = p.visible ? "visible" : "hidden";
+    }
+  }, []);
 
   useEffect(() => {
     cbRef.current = { setVista: editor.setVista, onAutoGiro };
@@ -259,7 +274,7 @@ export const EditorViewer = forwardRef<HTMLDivElement, EditorViewerProps>(functi
         onPointerUp={onPointerUp}
         onPointerCancel={onPointerUp}
         onKeyDown={onKeyDown}
-        className="group/stage relative min-h-0 flex-1 cursor-grab touch-pan-y select-none overflow-hidden bg-[#181820] focus-visible:outline-offset-[-3px] active:cursor-grabbing"
+        className={`group/stage relative min-h-0 flex-1 cursor-grab touch-pan-y select-none overflow-hidden ${webglOk ? "bg-[#e6e7ea]" : "bg-[#181820]"} focus-visible:outline-offset-[-3px] active:cursor-grabbing`}
       >
         {/* HUD superior */}
         <div className="pointer-events-none absolute inset-x-0 top-0 z-10 flex items-start justify-center gap-2 p-3 sm:justify-between sm:p-4">
@@ -301,109 +316,144 @@ export const EditorViewer = forwardRef<HTMLDivElement, EditorViewerProps>(functi
           </div>
         </div>
 
-        <div className="absolute inset-x-0 bottom-[9%] top-[16%] flex items-center justify-center [perspective:1100px] sm:top-[14%]">
-          <div
-            className="h-full max-w-full transition-transform duration-150 motion-reduce:transition-none"
-            style={{
-              aspectRatio: soloShort ? "300 / 240" : `400 / ${alto}`,
-              transform: webglOk ? undefined : `scale(${zoom / 100})`,
-            }}
-          >
+        {webglOk && (
+          <div ref={kitRef} className="absolute inset-0">
+            <KitCanvas3D
+              ref={canvas3dRef}
+              colorCuerpo={diseno.colores.cuerpo}
+              colorMangas={diseno.colores.mangas}
+              colorVivos={diseno.colores.vivos}
+              colorShort={diseno.colores.short}
+              patron={diseno.patron}
+              numero={diseno.numero}
+              nombre={diseno.nombre}
+              fuente={diseno.fuente}
+              colorContorno={diseno.contorno ?? undefined}
+              grosorContorno={diseno.grosorContorno}
+              cuello={plantilla.cuello}
+              manga={plantilla.manga}
+              mostrarShort={mostrarShort}
+              soloShort={soloShort}
+              zoom={zoom}
+              logos={{
+                escudo: logos?.escudo?.url,
+                sponsor: logos?.sponsor?.url,
+              }}
+              onWebGLUnavailable={() => setWebglOk(false)}
+              onMarcadores={moverMarcadores}
+              onOrbit={(angle, pitch) => {
+                s.current.ang = angle;
+                s.current.pitch = pitch;
+                const back = norm(angle) > 90 && norm(angle) < 270;
+                if (back !== s.current.back) {
+                  s.current.back = back;
+                  editor.setVista(back ? "espalda" : "frente");
+                }
+              }}
+              onInteract={() => {
+                s.current.target = null;
+                s.current.auto = false;
+                onAutoGiro(false);
+                sel("libre");
+              }}
+            />
+          </div>
+        )}
+        {!webglOk && (
+          <div className="absolute inset-x-0 bottom-[9%] top-[16%] flex items-center justify-center [perspective:1100px] sm:top-[14%]">
             <div
-              ref={rotRef}
-              className="relative h-full w-full will-change-transform [transform-style:preserve-3d]"
+              className="h-full max-w-full transition-transform duration-150 motion-reduce:transition-none"
+              style={{
+                aspectRatio: soloShort ? "300 / 240" : `400 / ${alto}`,
+                transform: webglOk ? undefined : `scale(${zoom / 100})`,
+              }}
             >
-              <div ref={kitRef} className="h-full w-full">
-                {webglOk ? (
-                  <KitCanvas3D
-                    ref={canvas3dRef}
-                    colorCuerpo={diseno.colores.cuerpo}
-                    colorMangas={diseno.colores.mangas}
-                    colorVivos={diseno.colores.vivos}
-                    colorShort={diseno.colores.short}
-                    patron={diseno.patron}
-                    numero={diseno.numero}
-                    nombre={diseno.nombre}
-                    cuello={plantilla.cuello}
-                    manga={plantilla.manga}
-                    mostrarShort={mostrarShort}
-                    soloShort={soloShort}
-                    zoom={zoom}
-                    logos={{
-                      escudo: logos?.escudo?.url,
-                      sponsor: logos?.sponsor?.url,
-                    }}
-                    onWebGLUnavailable={() => setWebglOk(false)}
-                    onOrbit={(angle, pitch) => {
-                      s.current.ang = angle;
-                      s.current.pitch = pitch;
-                      const back = norm(angle) > 90 && norm(angle) < 270;
-                      if (back !== s.current.back) {
-                        s.current.back = back;
-                        editor.setVista(back ? "espalda" : "frente");
-                      }
-                    }}
-                    onInteract={() => {
-                      s.current.target = null;
-                      s.current.auto = false;
-                      onAutoGiro(false);
-                      sel("libre");
-                    }}
+              <div
+                ref={rotRef}
+                className="relative h-full w-full will-change-transform [transform-style:preserve-3d]"
+              >
+                <div ref={kitRef} className="h-full w-full">
+                  {
+                    <KitPreview
+                      className="h-full w-full"
+                      colorCuerpo={diseno.colores.cuerpo}
+                      colorMangas={diseno.colores.mangas}
+                      colorVivos={diseno.colores.vivos}
+                      colorShort={diseno.colores.short}
+                      patron={diseno.patron}
+                      numero={diseno.numero}
+                      nombre={diseno.nombre}
+                      cuello={plantilla.cuello}
+                      manga={plantilla.manga}
+                      vista={editor.vista}
+                      mostrarShort={mostrarShort}
+                      soloShort={soloShort}
+                    />
+                  }
+                </div>
+                {!soloShort && frente && (
+                  <Hotspot
+                    n={1}
+                    tone="primary"
+                    style={{ left: "38.8%", top: pct(124) }}
+                    title="Escudo"
+                    text="Pecho izquierdo"
+                    onClick={() => onIrATab("logos")}
                   />
-                ) : (
-                  <KitPreview
-                    className="h-full w-full"
-                    colorCuerpo={diseno.colores.cuerpo}
-                    colorMangas={diseno.colores.mangas}
-                    colorVivos={diseno.colores.vivos}
-                    colorShort={diseno.colores.short}
-                    patron={diseno.patron}
-                    numero={diseno.numero}
-                    nombre={diseno.nombre}
-                    cuello={plantilla.cuello}
-                    manga={plantilla.manga}
-                    vista={editor.vista}
-                    mostrarShort={mostrarShort}
-                    soloShort={soloShort}
+                )}
+                {!soloShort && !frente && (
+                  <Hotspot
+                    n={2}
+                    tone="tertiary"
+                    style={{ left: "50%", top: pct(172) }}
+                    title="Dorsal"
+                    text={`#${diseno.numero || "–"}${diseno.nombre ? ` ${diseno.nombre.toUpperCase()}` : ""}`}
+                    onClick={() => onIrATab("dorsal")}
                   />
                 )}
               </div>
-              {!soloShort && frente && (
-                <Hotspot
-                  n={1}
-                  tone="primary"
-                  style={{ left: "38.8%", top: pct(124) }}
-                  title="Escudo"
-                  text="Pecho izquierdo"
-                  onClick={() => onIrATab("logos")}
-                />
-              )}
-              {!soloShort && !frente && (
-                <Hotspot
-                  n={2}
-                  tone="tertiary"
-                  style={{ left: "50%", top: pct(172) }}
-                  title="Dorsal"
-                  text={`#${diseno.numero || "–"}${diseno.nombre ? ` ${diseno.nombre.toUpperCase()}` : ""}`}
-                  onClick={() => onIrATab("dorsal")}
-                />
-              )}
             </div>
           </div>
-        </div>
-
-        <div
-          className="animate-breathe pointer-events-none absolute bottom-[7%] left-1/2 h-5 w-[40%] -translate-x-1/2 rounded-[50%] bg-black blur-md"
-          aria-hidden="true"
-        />
-        <span className="text-on-surface-variant/80 pointer-events-none absolute bottom-2 left-4 hidden font-mono text-[11px] tracking-[0.08em] transition-opacity group-active/stage:opacity-0 sm:block">
+        )}
+        {webglOk && !soloShort && (
+          <div className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden={false}>
+            <Hotspot
+              innerRef={escudoRef}
+              n={1}
+              tone="primary"
+              hidden
+              title="Escudo"
+              text="Pecho izquierdo"
+              onClick={() => onIrATab("logos")}
+            />
+            <Hotspot
+              innerRef={dorsalRef}
+              n={2}
+              tone="tertiary"
+              hidden
+              title="Dorsal"
+              text={`#${diseno.numero || "–"}${diseno.nombre ? ` ${diseno.nombre.toUpperCase()}` : ""}`}
+              onClick={() => onIrATab("dorsal")}
+            />
+          </div>
+        )}
+        {/* Con WebGL la sombra de contacto es real (ContactShadows); esta elipse solo cubre el fallback SVG. */}
+        {!webglOk && (
+          <div
+            className="animate-breathe pointer-events-none absolute bottom-[7%] left-1/2 h-5 w-[40%] -translate-x-1/2 rounded-[50%] bg-black blur-md"
+            aria-hidden="true"
+          />
+        )}
+        <span
+          className={`${webglOk ? "text-neutral-600" : "text-on-surface-variant/80"} pointer-events-none absolute bottom-2 left-4 hidden font-mono text-[11px] tracking-[0.08em] transition-opacity group-active/stage:opacity-0 sm:block`}
+        >
           Arrastra para girar
         </span>
       </div>
 
       {!webglOk && (
         <p role="status" className="p-2 text-center text-xs">
-          WebGL 2 no está disponible. Mostrando vista 2D.
+          El visor 3D no está disponible (WebGL 2 ausente o error de carga). Mostrando vista 2D.
         </p>
       )}
       {/* Barra inferior: vistas + zoom */}
@@ -463,13 +513,18 @@ function Hotspot({
   title,
   text,
   style,
+  innerRef,
+  hidden,
   onClick,
 }: {
   n: number;
   tone: "primary" | "tertiary";
   title: string;
   text: string;
-  style: React.CSSProperties;
+  style?: React.CSSProperties;
+  innerRef?: React.Ref<HTMLButtonElement>;
+  /** Empieza oculto hasta que el visor 3D calcule su posición. */
+  hidden?: boolean;
   onClick: () => void;
 }) {
   const c =
@@ -478,12 +533,13 @@ function Hotspot({
       : { ping: "bg-tertiary/30", dot: "bg-tertiary", t: "text-tertiary" };
   return (
     <button
+      ref={innerRef}
       type="button"
       onPointerDown={(e) => e.stopPropagation()}
       onClick={onClick}
       aria-label={`${title}: ${text}. Editar`}
-      className="group/pin absolute z-10 -translate-x-1/2 -translate-y-1/2 rounded-full p-2"
-      style={style}
+      className="group/pin pointer-events-auto absolute z-10 -translate-x-1/2 -translate-y-1/2 rounded-full p-2"
+      style={hidden ? { ...style, visibility: "hidden" } : style}
     >
       <span className="relative flex h-6 w-6 items-center justify-center">
         <span

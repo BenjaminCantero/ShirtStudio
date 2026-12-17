@@ -21,6 +21,9 @@ export function adaptarKit(p: KitCanvas3DProps): KitVisualInput {
           secundario: p.colorMangas,
           vivos: p.colorVivos,
           patron: id === "short" || id.includes("cuello") ? "solido" : p.patron,
+          fuente: p.fuente,
+          contorno: p.colorContorno,
+          grosorContorno: p.grosorContorno,
           nombre: id === "camiseta.espalda" ? p.nombre : undefined,
           dorsal:
             id === "camiseta.espalda" || (id === "short" && p.soloShort)

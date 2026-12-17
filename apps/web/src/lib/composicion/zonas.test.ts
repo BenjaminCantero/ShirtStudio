@@ -40,6 +40,7 @@ describe("Composición por zona", () => {
       {},
       { get: (_t, clave) => (operaciones[String(clave)] ??= vi.fn()), set: () => true },
     );
+    operaciones.measureText = vi.fn(() => ({ width: 100 }));
     const canvas = { width: 0, height: 0, getContext: () => ctx } as unknown as HTMLCanvasElement;
     componerZona(
       canvas,
