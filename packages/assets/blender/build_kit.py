@@ -52,8 +52,6 @@ SCALE = 0.60
 ATLAS_PX = 2048
 WEAVE_PX = 512
 WEAVE_TILE_M = 0.010  # lado físico de una repetición del tejido
-CHECK_SEED = 20261216
-
 
 # --------------------------------------------------------------------------
 # Utilidades numéricas
@@ -612,7 +610,7 @@ def apply_large_folds(buckets, shirt):
     """Pliegues grandes en la propia malla (silueta con caída), fuera de las áreas imprimibles."""
     outlines = panel_outlines(shirt)
     folds = shirt_folds if shirt else short_folds
-    for name, (verts, faces, uvs, flags, mask_uvs) in buckets.items():
+    for verts, faces, _, flags, mask_uvs in buckets.values():
         # Las pestañas del borde doblado (flag 2) acompañan el relieve de la prenda para no
         # atravesarla; el resto de tiras (cuff, rib) conservan su geometría.
         touched = sorted({i for face, strip in zip(faces, flags) if strip != 1 for i in face})
@@ -733,7 +731,6 @@ def shirt_folds(x, z, y):
     _, _, _, _, yc = sleeve_state(ax, z)
     s = np.where(y - yc >= 0, 1.0, -1.0)       # +1 espalda, -1 frente
     amp_side = np.where(s > 0, 0.80, 1.0)
-    seed = np.where(s > 0, 40, 0) + np.where(x < 0, 7, 0)
     a_pt = armpit()
     h = np.zeros_like(x)
 
@@ -743,7 +740,7 @@ def shirt_folds(x, z, y):
         dz = z - a_pt.y
         r = np.hypot(dx, dz)
         th = np.arctan2(dz, dx)
-        warp = 0.45 * fbm(x * 8 + 3 * side, z * 8, 2, 11) + 0.0
+        warp = 0.45 * fbm(x * 8 + 3 * side, z * 8, 2, 11)
         th_w = th + warp
         window = smoothstep(-1.95, -1.55, th) * (1 - smoothstep(-0.30, 0.20, th))
         radial = np.exp(-(r / 0.19) ** 2) * smoothstep(0.012, 0.075, r)
@@ -760,7 +757,7 @@ def shirt_folds(x, z, y):
             * smoothstep(0.012, 0.06, r) * amp_side
 
     # 2. Caída vertical de la tela desde el pecho, hacia los costados.
-    drift = fbm(z * 5 + 2 * s, ax * 3, 2, 17 + int(0)) * 0.9
+    drift = fbm(z * 5 + 2 * s, ax * 3, 2, 17) * 0.9
     drape = np.sin(2 * np.pi * (ax * 10.5 + drift + 0.15 * s))
     h += 0.0026 * drape * smoothstep(0.07, 0.19, ax) * smoothstep(0.98, 0.80, z) * smoothstep(0.50, 0.62, z)
 
@@ -769,7 +766,7 @@ def shirt_folds(x, z, y):
     h += 0.0021 * ripple * smoothstep(0.52, 0.60, z) * smoothstep(0.88, 0.72, z) * smoothstep(0.04, 0.16, ax)
 
     # 4. Pliegues del dobladillo: ondas y tirones verticales.
-    wave = np.sin(2 * np.pi * (x / 0.066 + 0.35 * fbm(x * 12, z * 3, 2, 23 + int(0))) + 1.7 * s)
+    wave = np.sin(2 * np.pi * (x / 0.066 + 0.35 * fbm(x * 12, z * 3, 2, 23)) + 1.7 * s)
     h += 0.0036 * wave * smoothstep(0.68, 0.545, z)
     h += 0.0020 * smoothstep(0.60, 0.50, z)                      # el bajo vuela hacia fuera
     h += 0.0016 * np.sin(2 * np.pi * (x / 0.030 + 0.2 * fbm(x * 9, z * 9, 2, 27))) * smoothstep(0.62, 0.53, z)
@@ -786,12 +783,12 @@ def shirt_folds(x, z, y):
     wsl = smoothstep(0.24, 0.30, ax)
     long_ripple = np.sin(2 * np.pi * (q / 0.052 + 0.45 * fbm(t * 9 + 5 * sx, q * 4, 2, 31) + 0.2 * s))
     h += 0.0026 * long_ripple * wsl * smoothstep(0.0, 0.07, t) * (1 - 0.5 * smoothstep(0.1, 0.2, t))
-    cross = np.sin(2 * np.pi * (t / 0.040 + 0.35 * fbm(t * 5, q * 8, 2, 33 + int(0)) + 0.5 * s))
+    cross = np.sin(2 * np.pi * (t / 0.040 + 0.35 * fbm(t * 5, q * 8, 2, 33) + 0.5 * s))
     h += 0.0030 * cross * wsl * smoothstep(0.02, 0.09, t) * smoothstep(0.015, -0.06, q) * (1 - smoothstep(0.17, 0.21, t) * 0.4)
     h += 0.0016 * wsl * smoothstep(SLEEVE_LEN - 0.07, SLEEVE_LEN, t)
 
     # 7. Ruido medio y fino: arrugas de uso (solo en el mapa de normales).
-    fine = 0.0012 * fbm(x * 21 + 9 * s, z * 21, 3, 41 + int(0)) + 0.00040 * fbm(x * 70 + 5 * s, z * 70, 2, 43)
+    fine = 0.0012 * fbm(x * 21 + 9 * s, z * 21, 3, 41) + 0.00040 * fbm(x * 70 + 5 * s, z * 70, 2, 43)
     return h, fine
 
 
@@ -939,7 +936,6 @@ def clean_normal(image, coverage):
     image.pixels.foreach_get(px)
     px = px.reshape(ATLAS_PX, ATLAS_PX, 4)
     bad = px[..., 2] < 0.6
-    valid = ~bad
     inside = bad & coverage
     px[..., 0:3] = np.where(inside[..., None], fill_from_neighbors(px[..., 0:3], bad), px[..., 0:3])
     outside = bad & ~inside
@@ -950,7 +946,6 @@ def clean_normal(image, coverage):
     px[..., 0:3] = np.where(coverage[..., None], vec * 0.5 + 0.5, px[..., 0:3])
     px[outside, 0:3] = (0.5, 0.5, 1.0)
     image.pixels.foreach_set(px.ravel())
-    return valid
 
 
 def dilate(mask, radius):
@@ -1116,7 +1111,7 @@ def bake_garment(objects, kind, folds, outlines, work):
     scene.render.bake.normal_space = "TANGENT"
     bpy.ops.object.bake(type="NORMAL")
     coverage = dilate(uv_coverage(low), 20)
-    island = clean_normal(normal_img, coverage)
+    clean_normal(normal_img, coverage)
     save_png(normal_img, work / f"{kind}-normal.png")
     for slot in low.material_slots:
         tree_nodes = slot.material.node_tree

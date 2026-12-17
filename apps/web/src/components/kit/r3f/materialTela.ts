@@ -116,6 +116,44 @@ export function crearMaterialTela(original?: Material): MeshPhysicalMaterial {
   return material;
 }
 
+/** Intensidad del normal de detalle (malla deportiva del atlas) sobre los pliegues horneados. */
+export const ESCALA_DETALLE = 0.8;
+
+/**
+ * Combina el normal de detalle tileable (malla del atlas) con el normal de pliegues ya
+ * asignado: en el fragment shader se suma al `mapN` tangente (mezcla UDN) muestreado con las
+ * mismas UV, repetido `repeticion` veces. Sin canvas intermedio ni segundo juego de UV; la
+ * textura la libera quien la cargó. Si el chunk de three cambia y el parche no encaja, se
+ * conserva el material sin detalle.
+ */
+export function aplicarDetalleNormal(
+  material: MeshPhysicalMaterial,
+  textura: Texture,
+  repeticion: number,
+  escala = ESCALA_DETALLE,
+) {
+  textura.wrapS = textura.wrapT = RepeatWrapping;
+  material.userData.detalle = { textura, repeticion, escala };
+  material.onBeforeCompile = (shader) => {
+    const marca = "mapN.xy *= normalScale;";
+    if (!shader.fragmentShader.includes(marca)) return;
+    shader.uniforms.detalleMap = { value: textura };
+    shader.uniforms.detalleRepeticion = { value: repeticion };
+    shader.uniforms.detalleEscala = { value: escala };
+    shader.fragmentShader = shader.fragmentShader
+      .replace(
+        "void main() {",
+        "uniform sampler2D detalleMap;\nuniform float detalleRepeticion;\nuniform float detalleEscala;\nvoid main() {",
+      )
+      .replace(
+        marca,
+        `${marca}
+	mapN.xy += ( texture2D( detalleMap, vNormalMapUv * detalleRepeticion ).xy * 2.0 - 1.0 ) * detalleEscala;`,
+      );
+  };
+  material.customProgramCacheKey = () => "tela-detalle";
+}
+
 /** Límites de la carga de mapas del atlas: peso, lado y tiempo. */
 export const LIMITES_MAPA = { bytes: 6_000_000, lado: 4096, ms: 10_000 };
 
@@ -207,16 +245,21 @@ export async function aplicarMapasAtlas(
         material.aoMap = t;
         material.aoMapIntensity = 1;
       }),
-    !origen.normalGlb &&
-      !m.normal &&
-      intentar(m.malla?.url, (t) => {
-        // Normal de malla del atlas sustituye a la procedural.
+    intentar(m.malla?.url, (t) => {
+      const r = m.malla?.repeticion ?? REPETICION_MALLA;
+      if (!origen.normalGlb && !m.normal) {
+        // Sin pliegues horneados: la malla del atlas sustituye a la procedural.
         t.wrapS = t.wrapT = RepeatWrapping;
-        const r = m.malla?.repeticion ?? REPETICION_MALLA;
         t.repeat.set(r, r);
         material.normalMap = t;
-      }),
+      } else {
+        // Con pliegues horneados (GLB o atlas): la malla se suma como normal de detalle.
+        aplicarDetalleNormal(material, t, r);
+      }
+    }),
   ]);
+  // La malla del atlas ya cubre el microrrelieve: se retira el bump procedural duplicado.
+  if (material.userData.detalle) material.bumpMap = null;
   if (cargadas.length) material.needsUpdate = true;
   return cargadas;
 }

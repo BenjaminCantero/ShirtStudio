@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { MeshPhysicalMaterial, Object3D, Mesh, BoxGeometry } from "three";
+import { MeshPhysicalMaterial, Object3D, Mesh, BoxGeometry, type Texture } from "three";
 import { ErrorVisor } from "./ErrorVisor";
 import { calcularAnclas } from "./anclas";
 import {
@@ -144,6 +144,41 @@ describe("Carga de mapas del atlas", () => {
     expect(material2.aoMap).toBeNull();
     liberarMaterialTela(material);
     liberarMaterialTela(material2);
+  });
+  it("combina el normal horneado con la malla del atlas como normal de detalle", async () => {
+    const material = crearMaterialTela();
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(() => Promise.resolve(respuesta(10))),
+    );
+    vi.stubGlobal(
+      "createImageBitmap",
+      vi.fn(() => Promise.resolve(bitmap())),
+    );
+    const mapas = {
+      normal: "n.webp",
+      malla: { archivo: "m.webp", repeticion: 166.67 },
+    };
+    const cargadas = await aplicarMapasAtlas(material, mapas, "camiseta.frente", "Front");
+    expect(cargadas).toHaveLength(2);
+    const detalle = material.userData.detalle as { textura: Texture; repeticion: number };
+    expect(detalle.repeticion).toBe(166.67);
+    expect(cargadas).toContain(detalle.textura);
+    expect(material.normalMap).not.toBe(detalle.textura); // los pliegues siguen en normalMap
+    expect(material.bumpMap).toBeNull();
+    // El shader recibe el muestreo del detalle sobre las mismas UV.
+    const shader = {
+      uniforms: {} as Record<string, { value: unknown }>,
+      fragmentShader: "void main() {\n  mapN.xy *= normalScale;\n}",
+    };
+    material.onBeforeCompile(shader as never, undefined as never);
+    expect(shader.uniforms.detalleMap?.value).toBe(detalle.textura);
+    expect(shader.fragmentShader).toContain("detalleMap, vNormalMapUv * detalleRepeticion");
+    // Un chunk que no encaja deja el shader intacto.
+    const intacto = { uniforms: {}, fragmentShader: "void main() {}" };
+    material.onBeforeCompile(intacto as never, undefined as never);
+    expect(intacto.fragmentShader).toBe("void main() {}");
+    liberarMaterialTela(material);
   });
   it("sin sección mapas no pide nada", async () => {
     const fetchMock = vi.fn();

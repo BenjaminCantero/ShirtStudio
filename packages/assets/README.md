@@ -4,9 +4,9 @@ El kit estático entrega `apps/web/public/models/tshirt.glb` y `short.glb`, en m
 
 | Pieza        | Triángulos | Bytes       |
 | ------------ | ---------- | ----------- |
-| Camiseta     | 15.232     | 95.720      |
-| Short        | 9.558      | 57.304      |
-| **Conjunto** | **24.790** | **153.024** |
+| Camiseta     | 15.312     | 96.732      |
+| Short        | 10.018     | 62.480      |
+| **Conjunto** | **25.330** | **159.212** |
 
 El total cumple RNF-REN-01 de la adenda (≤ 30.000 triángulos y ≤ 2 MB decimales, 2.000.000 bytes) y el límite de 2 MiB del check existente. Los GLB usan `EXT_meshopt_compression` y `KHR_mesh_quantization`; el visor debe configurar MeshoptDecoder. Llevan además tangentes (`TANGENT`) para que el mapa de normales se lea igual en cualquier visor. No se modifica el visor en esta entrega.
 
@@ -25,12 +25,12 @@ Se entregan junto al GLB, en `apps/web/public/models/`, y están descritas en `k
 
 | Archivo                    | Contenido                                               | Tamaño | Bytes       |
 | -------------------------- | ------------------------------------------------------- | ------ | ----------- |
-| `tshirt-normal.webp`       | normales tangentes de pliegues, camiseta                | 2048²  | 56.920      |
-| `tshirt-ao.webp`           | oclusión ambiental (gris), camiseta                     | 2048²  | 90.690      |
-| `short-normal.webp`        | normales tangentes de pliegues, short                   | 2048²  | 42.408      |
-| `short-ao.webp`            | oclusión ambiental (gris), short                        | 2048²  | 75.690      |
+| `tshirt-normal.webp`       | normales tangentes de pliegues, camiseta                | 2048²  | 58.762      |
+| `tshirt-ao.webp`           | oclusión ambiental (gris), camiseta                     | 2048²  | 87.214      |
+| `short-normal.webp`        | normales tangentes de pliegues, short                   | 2048²  | 42.688      |
+| `short-ao.webp`            | oclusión ambiental (gris), short                        | 2048²  | 71.348      |
 | `tejido-malla-normal.webp` | normal de tejido deportivo, tileable (WebP sin pérdida) | 512²   | 6.416       |
-| **Total**                  |                                                         |        | **272.124** |
+| **Total**                  |                                                         |        | **266.428** |
 
 Cumple RNF-REN-04 (texturas estáticas en WebP). Su peso **no** cuenta para el límite de 2 MB del GLB. Uso en el visor: `normalMap` y `aoMap` (canal R) con espacio de color lineal; el tejido es un segundo normal map de detalle con `RepeatWrapping`, `repeat` = `repeticiones_por_unidad_uv` (166,67: una repetición cada 10 mm a 0,60 UV/m). Los materiales deben ser de doble cara para ver el interior del cuello y de las mangas.
 
@@ -40,16 +40,15 @@ Sin fuentes externas. Los configuradores profesionales de camisetas de fútbol s
 
 ## Reproducción
 
-Blender **4.5.18 LTS**, Linux x64, compilación `4b433dc91dcc`. Descarga portable oficial: <https://download.blender.org/release/Blender4.5/blender-4.5.18-linux-x64.tar.xz>. No instalar con sudo; todo lo descargado queda fuera del repositorio. Desde la raíz (requiere Python 3 con Pillow para codificar WebP):
+Blender **4.5.18 LTS**, Linux x64, compilación `4b433dc91dcc`. Descarga portable oficial: <https://download.blender.org/release/Blender4.5/blender-4.5.18-linux-x64.tar.xz>, con SHA256 `1109ac2261edee8d1074283ddefc6f150a7590e1d6c73ac00144ce64cc81ffad` (publicado en <https://download.blender.org/release/Blender4.5/blender-4.5.18.sha256>). `blender/descargar_blender.sh` descarga y verifica ese hash contra el publicado y aborta si no coincide; no usa sudo y todo queda fuera del repositorio. Los scripts de Python externos (codificación WebP, evidencias) necesitan Python 3.14.10 y las versiones fijadas de `requirements.txt` (Pillow 13.0.0). Desde la raíz:
 
 ```sh
 kit_tmp=$(mktemp -d /tmp/shirtstudio-kit.XXXXXX)
-curl -fL https://download.blender.org/release/Blender4.5/blender-4.5.18-linux-x64.tar.xz -o "$kit_tmp/blender.tar.xz"
-tar -xJf "$kit_tmp/blender.tar.xz" -C "$kit_tmp"
-blender="$kit_tmp/blender-4.5.18-linux-x64/blender"
+python3 -m venv "$kit_tmp/venv" && "$kit_tmp/venv/bin/pip" install -r packages/assets/requirements.txt
+blender=$(packages/assets/blender/descargar_blender.sh "$kit_tmp/blender")
 mkdir "$kit_tmp/trabajo"
-"$blender" -b --python packages/assets/blender/build_kit.py -- --work "$kit_tmp/trabajo" --evidence "$kit_tmp/evidencia"
-python3 packages/assets/blender/encode_texturas.py "$kit_tmp/trabajo" apps/web/public/models
+"$blender" -t 4 -b --python packages/assets/blender/build_kit.py -- --work "$kit_tmp/trabajo" --evidence "$kit_tmp/evidencia"
+"$kit_tmp/venv/bin/python" packages/assets/blender/encode_texturas.py "$kit_tmp/trabajo" apps/web/public/models
 cp "$kit_tmp/trabajo/tshirt.glb" "$kit_tmp/trabajo/short.glb" apps/web/public/models/
 pnpm install --frozen-lockfile
 pnpm --filter @shirtstudio/assets optimize:glb "$PWD/apps/web/public/models/tshirt.glb"
@@ -59,7 +58,7 @@ pnpm check:glb
 node packages/assets/src/verify-kit.ts
 ```
 
-El proceso no usa aleatoriedad (ruido de valor con semilla fija, Cycles con semilla fija): dos ejecuciones seguidas producen archivos idénticos byte a byte (comprobado con `sha256sum`). `--no-bake` regenera solo la geometría. Tarda ≈1 minuto en CPU. Los scripts de optimización se invocan con ruta absoluta porque pnpm cambia el directorio al del paquete. Al cambiar de versión de Blender o de dependencias hay que recalcular hashes y revisar las capturas.
+El proceso no usa aleatoriedad (ruido de valor con semilla fija, Cycles con semilla fija): dos ejecuciones seguidas producen archivos idénticos byte a byte (comprobado con `sha256sum`). El horneado en CPU depende del número de hilos de Blender: los hashes publicados corresponden a `-t 4` (los GLB no dependen de ello); con otro número de hilos las texturas cambian de bytes aunque se vean igual. `--no-bake` regenera solo la geometría. Tarda ≈1 minuto en CPU. Los scripts de optimización se invocan con ruta absoluta porque pnpm cambia el directorio al del paquete. Al cambiar de versión de Blender o de dependencias hay que recalcular hashes y revisar las capturas.
 
 ## Paneles, UV y máscaras
 
@@ -89,19 +88,19 @@ Resultado: cero solapamientos UV; densidad medida del torso imprimible tras cuan
 Para regenerar evidencia se necesita Python 3 con Pillow y una fuente accesible por fontconfig, o `KIT_FONT=/ruta/fuente.ttf`. Los GLB de producción no contienen las texturas de prueba. Con la carpeta de trabajo de la reproducción (`$kit_tmp/trabajo`) y antes de borrar `kit_tmp`:
 
 ```sh
-python3 packages/assets/blender/make_evidence_textures.py /tmp/kit-cuadricula
+"$kit_tmp/venv/bin/python" packages/assets/blender/make_evidence_textures.py /tmp/kit-cuadricula
 "$blender" -b --python packages/assets/blender/render_review.py -- --work "$kit_tmp/trabajo" --out /tmp/kit-capturas --grid /tmp/kit-cuadricula
 ```
 
 `render_review.py` importa los GLB sin comprimir (mismas UV y normales que los finales), aplica normales, AO y tejido y renderiza con Cycles, luz de estudio suave y fondo claro: frente, espalda, tres cuartos, perfil, cuello, manga, dobladillo, macro de tejido y, del short, cintura, en rojo sólido y con la cuadrícula de prueba (`--quick` baja las muestras). `build_kit.py --evidence` escribe además `uv-*.svg` y `topologia.json`.
 
-Evidencia de esta entrega, fuera del repositorio: `/home/beeinx/.cache/shirtstudio-review/realismo-capturas/`. La retícula del torso y las etiquetas se leen sin reflejo; la orientación y la ausencia de solapamientos UV se verifican además sobre los GLB comprimidos.
+Las capturas de esta entrega se generan fuera del repositorio con los comandos anteriores y se describen en el PR. La retícula del torso y las etiquetas se leen sin reflejo; la orientación y la ausencia de solapamientos UV se verifican además sobre los GLB comprimidos.
 
 ## Limitaciones conocidas
 
 - Los pliegues son esculpido procedural, no una simulación de tela: leen bien como caída suave, pero no reproducen el comportamiento físico de una prenda real sobre un cuerpo concreto.
-- Quedan pequeñas muescas en el borde del bajo y de la cintura (geometría de las pestañas del borde doblado) y escalones leves en la costura manga-torso visibles con la cuadrícula; no afectan a la impresión.
+- Los bordes doblados siguen los pliegues de la prenda, pero con 1 cm de malla el borde inferior de perneras y dobladillo muestra algo de facetado en la silueta de muy cerca.
 - La AO está horneada solo para la cara exterior; el interior de la prenda reutiliza ese mapa.
 - Cuello, dobladillos y puños son tiras de espesor de pocos milímetros con 1 cm de resolución de malla; de muy cerca se aprecia el facetado del canto del cuello.
 - El short no incluye abertura lateral (opcional en el encargo); las perneras tienen vuelo pero sin corte.
-- El visor debe combinar el normal de pliegues con el de tejido (ver `kit-atlas.json`); esta entrega no toca `apps/web/src`.
+- El visor combina el normal de pliegues con la malla deportiva como normal de detalle (`mapas.malla`, ver `materialTela.ts`).
