@@ -79,6 +79,8 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm --filter @shirtstudio/shared build
+      - name: Generar cliente Prisma
+        run: pnpm --filter @shirtstudio/api db:generate
       - name: Aplicar migraciones
         run: pnpm --filter @shirtstudio/api db:deploy
       - name: Sembrar usuario de prueba
