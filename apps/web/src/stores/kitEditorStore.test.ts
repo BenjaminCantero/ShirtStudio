@@ -547,3 +547,37 @@ describe("Acciones atómicas de los controles del editor", () => {
     expect(store.getState().design).toEqual(next);
   });
 });
+
+describe("Agrupación de campos continuos", () => {
+  it("conserva un paso por gesto y cierra al deshacer, rehacer y abrir", () => {
+    const { store } = fixture();
+    const initial = store.getState().design;
+    const state = store.getState();
+    state.beginEdit("nombre");
+    state.setName("camiseta", "A");
+    state.setName("camiseta", "AB");
+    state.setName("camiseta", "ABC");
+    expect(store.temporal.getState().pastStates).toHaveLength(1);
+    expect(store.temporal.getState().isTracking).toBe(false);
+    state.undo();
+    expect(store.getState().design).toEqual(initial);
+    expect(store.temporal.getState().isTracking).toBe(true);
+    state.redo();
+    expect(store.getState().design.layers.find((l) => l.type === "nombre")).toMatchObject({
+      content: "ABC",
+    });
+    state.beginEdit("color");
+    state.setEditorColor("cuerpo", "#123456");
+    state.setEditorColor("cuerpo", "#654321");
+    state.endEdit();
+    expect(store.temporal.getState().pastStates).toHaveLength(2);
+    state.beginEdit("grosor");
+    state.setTypography({ outline_width: 0.008 });
+    state.openDesign(initial);
+    expect(store.temporal.getState().isTracking).toBe(true);
+    expect(store.temporal.getState().pastStates).toHaveLength(0);
+    state.beginEdit("sin cambios");
+    state.endEdit();
+    expect(store.temporal.getState().pastStates).toHaveLength(0);
+  });
+});

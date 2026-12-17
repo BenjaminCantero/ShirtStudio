@@ -5,9 +5,9 @@ import { Button } from "@/components/ui/Button";
 import { LinkButton } from "@/components/ui/LinkButton";
 import { useToast } from "@/components/ui/Toast";
 import { ApiError, designsApi } from "@/lib/servicios/designs";
-import { plantillaDeKit } from "@/lib/kitPresentation";
+import { plantillaMeta, plantillaDeKit } from "@/lib/kitPresentation";
 import { plantillaPorSlug, type Plantilla } from "@/lib/plantillas";
-import type { DesignDto, KitDesign } from "@shirtstudio/shared";
+import { createKitDesignSchema, type DesignDto, type KitDesign } from "@shirtstudio/shared";
 import { prepararLogo, validarLogo } from "@/lib/composicion/imagenes";
 import { BottomSheet } from "./BottomSheet";
 import { ControlsPanel, type LogoSlot, type Logos, type TabId } from "./ControlsPanel";
@@ -156,6 +156,16 @@ function Editor({
 
   const guardar = async () => {
     if (guardandoRef.current) return;
+    editor.endEdit();
+    const validado = createKitDesignSchema(plantillaMeta(plantilla.slug)).safeParse(
+      editor.store.getState().design,
+    );
+    if (!validado.success) {
+      const mensaje = `No se puede guardar: el diseño no es válido. ${validado.error.issues.map((issue) => issue.message).join("; ")}`;
+      setErrorGuardado(mensaje);
+      toast({ type: "error", message: mensaje });
+      return;
+    }
     guardandoRef.current = true;
     // Revisión y nombre enviados: ediciones durante la petición siguen contando como pendientes.
     const snapshot = editor.snapshot;
@@ -163,7 +173,7 @@ function Editor({
     setGuardando(true);
     setErrorGuardado(null);
     try {
-      const datos = editor.design;
+      const datos = validado.data;
       let guardado: DesignDto;
       if (designId) guardado = await designsApi.update(designId, { nombre, datos });
       else {

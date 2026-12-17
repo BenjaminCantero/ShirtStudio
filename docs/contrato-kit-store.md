@@ -141,7 +141,12 @@ La persistencia remota está implementada en `apps/api` (`/api/v1/designs`, ver 
   Ctrl/Cmd+Z, Ctrl/Cmd+Shift+Z y Ctrl+Y llaman a zundo. Dentro de campos de texto
   se conserva el deshacer nativo del navegador. El límite sigue siendo 100 pasos;
   los cambios discretos de controles son pasos y los gestos de capas mantienen
-  `beginDrag`/`endDrag`.
+  `beginDrag`/`endDrag`. `beginEdit(clave)` agrupa texto (nombre/número), hex,
+  selector de color y grosor: el primer cambio registra el estado anterior y
+  pausa zundo; los siguientes actualizan el documento confirmado sin añadir
+  pasos. `endEdit` reanuda al blur, soltar/cancelar el puntero o soltar una tecla
+  del slider; cambiar de campo, deshacer/rehacer, abrir o guardar también cierra
+  el grupo. Los clics discretos cierran cualquier grupo antes de editar.
 - `setEditorColor` cambia regiones vinculadas (ambas mangas/cuello/vivos) y
   los colores asociados del patrón en una sola confirmación validada.
 - El estado de guardado compara la serialización del documento actual con la
@@ -209,3 +214,25 @@ fallidas no deben generar capas confirmadas y requerirán limpieza de huérfanos
   dorsal 10, nombre ÁLVAREZ, fuente Anton y contorno amarillo; deshacer/rehacer,
   guardar, recargar y abrir desde Mis diseños. Capturas en
   `/home/beeinx/.cache/shirtstudio-review/zustand-capturas/`.
+
+## Correcciones tras la revisión de PR #9
+
+`/editor` sin `model` ni `id` mantiene el selector de plantillas de Develop:
+es intencional y sus enlaces abren `/editor?model=<slug>`. Un diseño guardado se
+abre por `id` sin necesitar `model`, ya que la plantilla sale del documento.
+Ambos recorridos tienen pruebas de workspace; no se añade una plantilla implícita.
+
+El hook se suscribe por diseño, preview, vista consumida, indicadores de historial
+y acciones mediante selectores y `useShallow`. La serialización, apariencia,
+acciones y objeto devuelto se memorizan. Cambiar selección/zona activa sin cambiar
+los slices consumidos no renderiza; cambiar cámara conserva las referencias de
+apariencia y acciones.
+
+Antes de POST/PATCH se valida la instantánea con el esquema compartido y la
+plantilla del editor. Un rechazo local muestra «No se puede guardar: el diseño
+no es válido» con los motivos del contrato y `role="alert"`; no llama a la API.
+Los errores remotos mantienen sus mensajes propios. Las pruebas incluyen estado
+inválido tanto en creación como en actualización, v2 de PR #8 sin `typography`,
+interacción de BottomSheet móvil y varios cambios por gesto con un solo undo.
+Las capturas actualizadas están en `zustand-capturas/v2/` dentro de la ruta de
+evidencia anterior.

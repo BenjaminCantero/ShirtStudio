@@ -4,12 +4,22 @@ import { useEffect, useRef, useState } from "react";
 export interface SliderProps {
   value: number;
   onValueChange: (value: number) => void;
+  onEditStart?: () => void;
+  onEditEnd?: () => void;
   min?: number;
   max?: number;
   step?: number;
 }
 
-export function Slider({ value, onValueChange, min = 0, max = 100, step = 1 }: SliderProps) {
+export function Slider({
+  value,
+  onValueChange,
+  onEditStart,
+  onEditEnd,
+  min = 0,
+  max = 100,
+  step = 1,
+}: SliderProps) {
   const sliderRef = useRef<HTMLInputElement>(null);
   const [isDragging, setIsDragging] = useState(false);
 
@@ -22,6 +32,7 @@ export function Slider({ value, onValueChange, min = 0, max = 100, step = 1 }: S
   useEffect(() => {
     const handleMouseUp = () => {
       setIsDragging(false);
+      onEditEnd?.();
     };
 
     const handleMouseMove = (event: MouseEvent) => {
@@ -31,6 +42,7 @@ export function Slider({ value, onValueChange, min = 0, max = 100, step = 1 }: S
       pct = Math.max(0, Math.min(1, pct));
       const newValue = min + pct * (max - min);
       const stepped = Math.round(newValue / step) * step;
+      onEditStart?.();
       onValueChange(stepped);
     };
 
@@ -40,9 +52,10 @@ export function Slider({ value, onValueChange, min = 0, max = 100, step = 1 }: S
       window.removeEventListener("mouseup", handleMouseUp);
       window.removeEventListener("mousemove", handleMouseMove);
     };
-  }, [isDragging, onValueChange, min, max, step]);
+  }, [isDragging, onValueChange, onEditStart, onEditEnd, min, max, step]);
 
   const onChange = (event: React.ChangeEvent<HTMLInputElement>) => {
+    onEditStart?.();
     onValueChange(Number(event.target.value));
   };
 
@@ -57,6 +70,10 @@ export function Slider({ value, onValueChange, min = 0, max = 100, step = 1 }: S
         value={value}
         onChange={onChange}
         onMouseDown={onMouseDown}
+        onPointerUp={onEditEnd}
+        onPointerCancel={onEditEnd}
+        onKeyUp={onEditEnd}
+        onBlur={onEditEnd}
         className="accent-primary peer z-10 h-4 w-full cursor-pointer appearance-none bg-transparent opacity-0"
       />
       <div className="bg-surface-highest absolute left-0 top-1/2 h-1.5 w-full -translate-y-1/2 overflow-hidden rounded-full">

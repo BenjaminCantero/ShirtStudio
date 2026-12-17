@@ -109,7 +109,11 @@ export function InspectorPanel({
           {!guardando && <Ico name="save" />}
           Guardar en Mis diseños
         </Button>
-        <p role="status" aria-live="polite" className="text-error-fg text-xs empty:hidden">
+        <p
+          role={errorGuardado ? "alert" : "status"}
+          aria-live="polite"
+          className="text-error-fg text-xs empty:hidden"
+        >
           {errorGuardado}
         </p>
         <Button

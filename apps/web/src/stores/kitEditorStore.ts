@@ -23,6 +23,8 @@ export interface KitEditorState {
   design: KitDesign;
   view: KitEditorView;
   drag: { layerId: string; preview: KitDesign } | null;
+  beginEdit: (key: string) => void;
+  endEdit: () => void;
   setView: (patch: Partial<KitEditorView>) => void;
   setEditorColor: (zone: "cuerpo" | "mangas" | "vivos" | "short", color: string) => void;
   setTypography: (patch: Partial<KitTypography>) => void;
@@ -70,13 +72,22 @@ export function createKitEditorStore(
     activeZoneId: null,
     hiddenPieceIds: [],
   });
+  let editKey: string | null = null;
+  let editRecorded = false;
   const store = createStore<KitEditorState>()(
     temporal(
       (set, get) => {
         const commit = (candidate: unknown) => {
           if (get().drag) throw new Error("Termina o cancela el arrastre antes de otra edición");
           const design = schema.parse(candidate);
-          if (JSON.stringify(design) !== JSON.stringify(get().design)) set({ design });
+          if (JSON.stringify(design) !== JSON.stringify(get().design)) {
+            set({ design });
+            // El primer cambio guarda el estado anterior; el resto actualiza solo la vista viva.
+            if (editKey && !editRecorded) {
+              editRecorded = true;
+              store.temporal.getState().pause();
+            }
+          }
         };
         const layers = (next: Layer[]) => commit({ ...get().design, layers: next });
         const find = (id: string) => {
@@ -147,6 +158,16 @@ export function createKitEditorStore(
           design: initialDesign,
           view: initialView(),
           drag: null,
+          beginEdit: (key) => {
+            if (editKey === key) return;
+            get().endEdit();
+            editKey = key;
+          },
+          endEdit: () => {
+            editKey = null;
+            editRecorded = false;
+            store.temporal.getState().resume();
+          },
           setView: (patch) => set({ view: { ...get().view, ...patch } }),
           setEditorColor: (zone, color) => {
             layers(
@@ -295,6 +316,7 @@ export function createKitEditorStore(
             get().addLayer({ ...layer, id: newId(), layer_index: nextIndex() });
           },
           beginDrag: (id) => {
+            get().endEdit();
             if (get().drag) throw new Error("Ya hay un arrastre activo");
             if (!("zone_id" in find(id))) throw new Error("Esta capa no admite arrastre");
             set({ drag: { layerId: id, preview: get().design } });
@@ -318,15 +340,18 @@ export function createKitEditorStore(
           },
           cancelDrag: () => set({ drag: null }),
           undo: () => {
+            get().endEdit();
             get().cancelDrag();
             store.temporal.getState().undo();
           },
           redo: () => {
+            get().endEdit();
             get().cancelDrag();
             store.temporal.getState().redo();
           },
           openDesign: (input) => {
             const design = schema.parse(input);
+            get().endEdit();
             set({ design, drag: null, view: initialView() });
             store.temporal.getState().clear();
           },

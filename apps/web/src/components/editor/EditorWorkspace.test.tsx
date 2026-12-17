@@ -6,6 +6,8 @@ import { ToastProvider } from "@/components/ui/Toast";
 import { plantillaMeta } from "@/lib/kitPresentation";
 import type * as DesignsModule from "@/lib/servicios/designs";
 import { ApiError, designsApi } from "@/lib/servicios/designs";
+import type { DisenoEditor } from "./useDisenoEditor";
+import { KIT_SEEDS } from "@/lib/kitSeeds";
 import { EditorWorkspace } from "./EditorWorkspace";
 
 vi.mock("@/lib/servicios/designs", async (original) => ({
@@ -14,8 +16,17 @@ vi.mock("@/lib/servicios/designs", async (original) => ({
 }));
 // El compositor WebGL se verifica en sus pruebas y en el navegador local.
 vi.mock("./EditorViewer", () => ({
-  EditorViewer: ({ editor }: { editor: { appearance: unknown } }) => (
-    <output data-testid="visor">{JSON.stringify(editor.appearance)}</output>
+  EditorViewer: ({ editor }: { editor: DisenoEditor }) => (
+    <>
+      <output data-testid="visor">{JSON.stringify(editor.appearance)}</output>
+      <button
+        onClick={() =>
+          editor.store.setState({ design: { ...editor.design, template_version: 99 } })
+        }
+      >
+        Simular documento inválido
+      </button>
+    </>
   ),
 }));
 
@@ -45,11 +56,11 @@ beforeEach(() => {
   window.history.replaceState(null, "", "/editor?model=conjunto-franjas");
   Object.defineProperty(window, "matchMedia", {
     configurable: true,
-    value: (query: string) => ({
+    value: vi.fn((query: string) => ({
       matches: query.includes("1024"),
       addEventListener: vi.fn(),
       removeEventListener: vi.fn(),
-    }),
+    })),
   });
   const persist = (body: { datos?: unknown; nombre?: string }, id = crypto.randomUUID()) => {
     const datos = createKitDesignSchema(plantillaMeta(model)).parse(body.datos ?? stored.datos);
@@ -71,6 +82,152 @@ beforeEach(() => {
 afterEach(cleanup);
 
 describe("Editor integrado con Zustand y zundo", () => {
+  it("sin model muestra el selector intencional de Develop y permite elegir plantilla", () => {
+    render(
+      <ToastProvider>
+        <EditorWorkspace />
+      </ToastProvider>,
+    );
+    expect(screen.getByRole("heading", { name: "Elige una plantilla para empezar" })).toBeTruthy();
+    expect(
+      screen
+        .getAllByRole("link")
+        .some((link) => link.getAttribute("href") === `/editor?model=${model}`),
+    ).toBe(true);
+    expect(screen.queryByTestId("visor")).toBeNull();
+  });
+
+  it("abre por ID sin model un v2 de PR #8, edita, deshace y guarda sin pérdida", async () => {
+    const old = structuredClone(KIT_SEEDS.find((seed) => seed.slug === model)!.design);
+    expect(old).not.toHaveProperty("typography");
+    stored = {
+      id: crypto.randomUUID(),
+      nombre: "Guardado con PR #8",
+      datos: old,
+      schemaVersion: 2,
+      miniatura: null,
+      createdAt: "2026-12-17",
+      updatedAt: "2026-12-17",
+    };
+    render(
+      <ToastProvider>
+        <EditorWorkspace designId={stored.id} />
+      </ToastProvider>,
+    );
+    await screen.findByTestId("visor");
+    dorsal();
+    const previousName = appearance().nombre;
+    fill("Nombre (máx. 12 letras)", "LEGADO");
+    click("Deshacer");
+    expect(appearance().nombre).toBe(previousName);
+    save();
+    await screen.findByText("Diseño guardado en Mis diseños.");
+    expect(stored.datos).toEqual(old);
+    expect(designsApi.create).not.toHaveBeenCalled();
+    expect(window.location.pathname).not.toBe("/mis-disenos");
+  });
+
+  it("móvil permite editar desde BottomSheet y ocultar/abrir las herramientas", () => {
+    Object.defineProperty(window, "matchMedia", {
+      configurable: true,
+      value: vi.fn((query: string) => ({
+        matches: false,
+        media: query,
+        onchange: null,
+        addEventListener: vi.fn(),
+        removeEventListener: vi.fn(),
+        addListener: vi.fn(),
+        removeListener: vi.fn(),
+        dispatchEvent: vi.fn(),
+      })),
+    });
+    mount();
+    expect(screen.getByRole("region", { name: "Herramientas y resumen" })).toBeTruthy();
+    dorsal();
+    fill("Nombre (máx. 12 letras)", "MÓVIL");
+    expect(appearance().nombre).toBe("MÓVIL");
+    click("Ocultar herramientas");
+    expect(screen.queryByLabelText("Nombre (máx. 12 letras)")?.closest(".hidden")).toBeTruthy();
+    click("Mostrar herramientas");
+    click("Deshacer");
+    expect(appearance().nombre).not.toBe("MÓVIL");
+  });
+
+  it("agrupa nombre, número, grosor y color/hex por gesto, conserva clics discretos", () => {
+    mount();
+    dorsal();
+    const original = appearance().nombre;
+    fill("Nombre (máx. 12 letras)", "A");
+    fill("Nombre (máx. 12 letras)", "AB");
+    fill("Nombre (máx. 12 letras)", "ABC");
+    fireEvent.blur(screen.getByLabelText("Nombre (máx. 12 letras)"));
+    click("Deshacer");
+    expect(appearance().nombre).toBe(original);
+    click("Rehacer");
+    expect(appearance().nombre).toBe("ABC");
+    const originalNumber = appearance().numero;
+    fill("Número (0 a 99)", "1");
+    fill("Número (0 a 99)", "10");
+    fireEvent.blur(screen.getByLabelText("Número (0 a 99)"));
+    click("Deshacer");
+    expect(appearance().numero).toBe(originalNumber);
+    click("Rehacer");
+    expect(appearance().numero).toBe("10");
+    const slider = screen.getByRole("slider", { name: /Grosor/ });
+    fireEvent.change(slider, { target: { value: "8" } });
+    fireEvent.change(slider, { target: { value: "12" } });
+    fireEvent.pointerUp(slider);
+    click("Deshacer");
+    expect((slider as HTMLInputElement).value).toBe("5");
+    click("Rehacer");
+    expect((slider as HTMLInputElement).value).toBe("12");
+    fireEvent.click(screen.getByRole("tab", { name: "Color" }));
+    const hex = screen.getByLabelText<HTMLInputElement>("Cuerpo: código hex");
+    const originalHex = hex.value;
+    fill("Cuerpo: código hex", "#123456");
+    fill("Cuerpo: código hex", "#234567");
+    fireEvent.blur(hex);
+    click("Deshacer");
+    expect(hex.value).toBe(originalHex);
+    click("Rehacer");
+    expect(hex.value).toBe("#234567");
+    const color = screen.getByLabelText("Cuerpo: selector de color");
+    fireEvent.change(color, { target: { value: "#345678" } });
+    fireEvent.change(color, { target: { value: "#456789" } });
+    fireEvent.blur(color);
+    click("Deshacer");
+    expect(hex.value).toBe("#234567");
+    click("Cuerpo: Rojo");
+    click("Cuerpo: Azul");
+    click("Deshacer");
+    expect(hex.value).toBe("#ef4444");
+    click("Deshacer");
+    expect(hex.value).toBe("#234567");
+  });
+
+  it.each([false, true])(
+    "rechaza el documento inválido antes de enviar, existente %s",
+    async (existing) => {
+      if (existing) {
+        mount();
+        save();
+        await screen.findByText("Diseño guardado en Mis diseños.");
+        vi.mocked(designsApi.create).mockClear();
+      } else mount();
+      click("Simular documento inválido");
+      save();
+      expect(
+        screen
+          .getAllByRole("alert")
+          .some((node) =>
+            node.textContent?.includes("No se puede guardar: el diseño no es válido"),
+          ),
+      ).toBe(true);
+      expect(designsApi.create).not.toHaveBeenCalled();
+      expect(designsApi.update).not.toHaveBeenCalled();
+    },
+  );
+
   it("edita controles, deshace y rehace, guarda KitDesign y reabre idéntico sin recrear capas", async () => {
     const view = mount();
     fireEvent.click(screen.getByRole("tab", { name: "Patrón" }));
