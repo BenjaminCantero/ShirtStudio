@@ -159,11 +159,13 @@ def material(name, color):
     return mat
 
 
-def triangulate(outline, spacing, tags=None, fine_tags=("neck",)):
+def triangulate(outline, spacing, tags=None, fine_tags=("neck", "legh"), split_x=None):
     """CDT restringida: cuadrícula interior + perímetro subdividido exacto.
 
-    Las aristas con etiqueta en fine_tags (cuello) se subdividen a la mitad para que
-    el borde redondo no se vea facetado.
+    Las aristas con etiqueta en fine_tags (cuello, bajos de las perneras) se subdividen a la mitad para que
+    el borde redondo no se vea facetado. Con split_x se añade una arista restringida recta en
+    x = ±split_x (límite torso/manga): así ningún triángulo cruza la línea y el borde entre
+    paneles no queda en dientes de sierra.
     """
     boundary = []
     edge_ids = []
@@ -175,7 +177,41 @@ def triangulate(outline, spacing, tags=None, fine_tags=("neck",)):
             boundary.append(Vector((a[0] + (b[0] - a[0]) * k / steps,
                                     a[1] + (b[1] - a[1]) * k / steps)))
             edge_ids.append(i)
+    crossings = {-split_x: [], split_x: []} if split_x else {}
+    if split_x:
+        nb, ne = [], []
+        for i, pt in enumerate(boundary):
+            nb.append(pt)
+            ne.append(edge_ids[i])
+            nxt = boundary[(i + 1) % len(boundary)]
+            for sx in crossings:
+                if (pt.x - sx) * (nxt.x - sx) < 0:
+                    cp = Vector((sx, pt.y + (nxt.y - pt.y) * (sx - pt.x) / (nxt.x - pt.x)))
+                    # Si el cruce cae casi sobre un vértice del contorno, se usa ese vértice.
+                    if (cp - pt).length <= 0.25 * spacing:
+                        crossings[sx].append(pt)
+                    elif (cp - nxt).length <= 0.25 * spacing:
+                        crossings[sx].append(nxt)
+                    else:
+                        crossings[sx].append(cp)
+                        nb.append(cp)
+                        ne.append(edge_ids[i])
+        boundary, edge_ids = nb, ne
     points = list(boundary)
+    constraints = []
+    for sx, idx in crossings.items():
+        assert len(idx) % 2 == 0, "la línea de división debe cruzar el contorno un número par de veces"
+        idx = [next(k for k, q in enumerate(boundary) if q is v) for v in idx]
+        idx.sort(key=lambda k: boundary[k].y)
+        for a, b in zip(idx[0::2], idx[1::2]):
+            za, zb = boundary[a].y, boundary[b].y
+            steps = max(1, round((zb - za) / spacing))
+            chain = [a]
+            for k in range(1, steps):
+                points.append(Vector((sx, za + (zb - za) * k / steps)))
+                chain.append(len(points) - 1)
+            chain.append(b)
+            constraints += [[u, v] for u, v in zip(chain[:-1], chain[1:])]
     xmin, xmax = min(p[0] for p in outline), max(p[0] for p in outline)
     zmin, zmax = min(p[1] for p in outline), max(p[1] for p in outline)
     segs = np.array([(a[0], a[1], outline[(i + 1) % len(outline)][0], outline[(i + 1) % len(outline)][1])
@@ -188,9 +224,10 @@ def triangulate(outline, spacing, tags=None, fine_tags=("neck",)):
             d = segs[:, 2:] - segs[:, :2]
             t = np.clip(((p - segs[:, :2]) * d).sum(1) / (d * d).sum(1), 0, 1)
             dist = np.linalg.norm(p - segs[:, :2] - t[:, None] * d, axis=1).min()
-            if dist >= spacing * 0.25:
+            near_split = any(abs(p[0] - sx) < 0.4 * spacing for sx in crossings)
+            if dist >= spacing * 0.25 and not near_split:
                 points.append(Vector(p))
-    result = delaunay_2d_cdt(points, [], [list(range(len(boundary)))], 1, 1e-5)
+    result = delaunay_2d_cdt(points, constraints, [list(range(len(boundary)))], 1, 1e-5)
     return result[0], result[2], boundary, edge_ids
 
 
@@ -386,13 +423,14 @@ def build_garment(shirt):
     """Devuelve ({pieza: (verts, caras, uv)}, bucles_de_cuello)."""
     buckets = {}
 
-    def add(name, xyz, uv, strip=False):
-        v, f, u, flags = buckets.setdefault(name, ([], [], [], []))
+    def add(name, xyz, uv, strip=0, mask_uv=None):
+        v, f, u, flags, mu = buckets.setdefault(name, ([], [], [], [], []))
         start = len(v)
         v.extend(xyz)
         f.append(list(range(start, start + len(xyz))))
         u.append(uv)
-        flags.append(1 if strip else 0)
+        flags.append(int(strip))
+        mu.append(mask_uv or uv)
 
     neck_edges = []
     if shirt:
@@ -402,7 +440,8 @@ def build_garment(shirt):
 
     for back, (outline, tags) in enumerate(outlines):
         spacing = SHIRT_SPACING if shirt else SHORT_SPACING
-        points, faces, boundary, ids = triangulate(outline, spacing, tags)
+        points, faces, boundary, ids = triangulate(outline, spacing, tags,
+                                                   split_x=SLEEVE_SPLIT if shirt else None)
         sign = 1 if back else -1
         closed = []
         for i, a in enumerate(outline):
@@ -506,37 +545,54 @@ def build_garment(shirt):
                 thick, height = HEM_T, HEM_H
                 name = "Sleeve_L" if x > 0 else "Sleeve_R"
             elif tag == "hem":
-                inward, ret, out = Vector((-x, -P.y, 0)), Vector((0, 0, 1)), Vector((0, -1))
-                thick, height = HEM_T, HEM_H
-                name = "Back" if back else "Front"
+                thick, height, name = HEM_T, HEM_H, "Back" if back else "Front"
+                return fold_tab(p, P, tag, +1, thick, height, name)
             elif tag == "waist":
-                inward, ret, out = Vector((-x, -P.y, 0)), Vector((0, 0, -1)), Vector((0, 1))
-                thick, height = WAIST_T, WAIST_H
-                name = "Short"
+                return fold_tab(p, P, tag, -1, WAIST_T, WAIST_H, "Short")
             else:  # legh
-                width = short_width(z)
-                inner = max(0, 0.035 * (0.265 - z) / 0.205)
-                center = (width + inner) / 2
-                sx = 1 if x > 0 else -1
-                inward = Vector((sx * center - x, -P.y, 0))
-                ret, out = Vector((0, 0, 1)), Vector((0, -1))
-                thick, height = LEGH_T, LEGH_H
-                name = "Short"
+                return fold_tab(p, P, tag, +1, LEGH_T, LEGH_H, "Short")
             inward.normalize()
             Q = P + inward * thick
             R = Q + ret * height
             pq = (x + out.x * thick, z + out.y * thick)
             pr = (x + out.x * (thick + height), z + out.y * (thick + height))
-            return name, [P, Q, R], [uv_of(p, name), uv_of(pq, name), uv_of(pr, name)]
+            return name, [P, Q, R], [uv_of(p, name), uv_of(pq, name), uv_of(pr, name)], None
+
+        def inward_at(x, z, py, tag):
+            if tag == "legh":
+                width = short_width(z)
+                inner = max(0, 0.035 * (0.265 - z) / 0.205)
+                center = (width + inner) / 2
+                sx = 1 if x > 0 else -1
+                v = Vector((sx * center - x, -py, 0))
+            else:
+                v = Vector((-x, -py, 0))
+            return v.normalized()
+
+        def fold_tab(p, P, tag, direction, thick, height, name):
+            """Borde doblado hacia dentro; la fila R sigue el contorno real de la prenda."""
+            x, z = p
+            out = Vector((0, -direction))
+            Q = P + inward_at(x, z, P.y, tag) * thick
+            pR = (x, z + direction * height)
+            PR = position(pR)
+            R = PR + inward_at(x, pR[1], PR.y, tag) * thick
+            pq = (x + out.x * thick, z + out.y * thick)
+            pr = (x + out.x * (thick + height), z + out.y * (thick + height))
+            return (name, [P, Q, R], [uv_of(p, name), uv_of(pq, name), uv_of(pr, name)],
+                    [uv_of(p, name), uv_of(p, name), uv_of(pR, name)])
 
         for i in range(len(boundary)):
             tag = tags[ids[i]]
             a, b = boundary[i], boundary[(i + 1) % len(boundary)]
             if tag in ("hem", "cuff", "waist", "legh"):
-                name, ra, ua = rows(a, tag)
-                _, rb, ub = rows(b, tag)
+                name, ra, ua, ma = rows(a, tag)
+                _, rb, ub, mb = rows(b, tag)
                 for k in range(2):
-                    add(name, [ra[k], rb[k], rb[k + 1], ra[k + 1]], [ua[k], ub[k], ub[k + 1], ua[k + 1]], True)
+                    # 2 = borde doblado que acompaña los pliegues de la prenda; 1 = cuff, rib.
+                    add(name, [ra[k], rb[k], rb[k + 1], ra[k + 1]], [ua[k], ub[k], ub[k + 1], ua[k + 1]],
+                        1 if tag == "cuff" else 2,
+                        None if ma is None else [ma[k], mb[k], mb[k + 1], ma[k + 1]])
             elif tag == "neck":
                 neck_edges.append((position(a), position(b), back))
 
@@ -556,16 +612,18 @@ def apply_large_folds(buckets, shirt):
     """Pliegues grandes en la propia malla (silueta con caída), fuera de las áreas imprimibles."""
     outlines = panel_outlines(shirt)
     folds = shirt_folds if shirt else short_folds
-    for name, (verts, faces, uvs, flags) in buckets.items():
-        touched = sorted({i for face, strip in zip(faces, flags) if not strip for i in face})
+    for name, (verts, faces, uvs, flags, mask_uvs) in buckets.items():
+        # Las pestañas del borde doblado (flag 2) acompañan el relieve de la prenda para no
+        # atravesarla; el resto de tiras (cuff, rib) conservan su geometría.
+        touched = sorted({i for face, strip in zip(faces, flags) if strip != 1 for i in face})
         if not touched:
             continue
         co = np.array([verts[i] for i in touched])
         loop_uv = {}
-        for face, uvf, strip in zip(faces, uvs, flags):
-            if not strip:
+        for face, uvf, strip in zip(faces, mask_uvs, flags):
+            if strip != 1:
                 for i, value in zip(face, uvf):
-                    loop_uv[i] = value
+                    loop_uv.setdefault(i, value)
         uv = np.array([loop_uv[i] for i in touched])
         x, y, z = co[:, 0], co[:, 1], co[:, 2]
         large, _ = folds(x, z, y)
@@ -593,10 +651,14 @@ def collar_faces(neck_edges):
     def rows(P):
         inward = Vector((cx - P.x, cy - P.y, 0))
         inward.normalize()
-        up = Vector((0, 0, COLLAR_H))
-        O = P + up + inward * 0.009
+        # La altura baja hacia los hombros (el rib se apoya sobre la costura inclinada en lugar
+        # de dejar un escalón vertical) y el borde se inclina algo más hacia el cuello.
+        taper = 0.45 + 0.55 * float(smoothstep(NECK_HALF, 0.5 * NECK_HALF, abs(P.x)))
+        height = COLLAR_H * taper
+        up = Vector((0, 0, height))
+        O = P + up + inward * (0.009 + 0.006 * (1 - taper))
         I = O + inward * COLLAR_T
-        J = I - Vector((0, 0, COLLAR_H - 0.003))
+        J = I - Vector((0, 0, height - 0.003))
         return [P, O, I, J]
 
     for a, b, back in neck_edges:
@@ -614,7 +676,7 @@ def collar_faces(neck_edges):
 
 def make_pieces(buckets, shirt):
     objects = []
-    for name, (v, f, uv, flags) in buckets.items():
+    for name, (v, f, uv, flags, _) in buckets.items():
         objects.append(create_piece(name, v, f, uv, material(name, COLORS[name]), flags))
     if shirt:
         fix_collar_orientation(next(o for o in objects if o.name == "Collar"))
