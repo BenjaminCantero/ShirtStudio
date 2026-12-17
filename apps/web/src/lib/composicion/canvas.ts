@@ -1,6 +1,14 @@
 import { drawPattern, drawEsportsTorso, drawEsportsSleeve } from "./patrones";
 import { fuenteCss } from "./fuentes";
-import { TAMANO, zonas, posicionTexto, type ZonaId, type ZonaVisual } from "./zonas";
+import {
+  TAMANO,
+  colorSeguro,
+  sanearZona,
+  zonas,
+  posicionTexto,
+  type ZonaId,
+  type ZonaVisual,
+} from "./zonas";
 
 export interface MascaraZona {
   path: Path2D;
@@ -66,7 +74,7 @@ export function cargarMascaras() {
 export const GROSOR_POR_DEFECTO = 0.005;
 
 function luminosidad(hex: string) {
-  const rgb = parseInt(hex.slice(1), 16);
+  const rgb = parseInt(colorSeguro(hex, "#808080").slice(1), 16);
   return ((rgb >> 16) * 299 + ((rgb >> 8) & 255) * 587 + (rgb & 255) * 114) / 1000;
 }
 /** Texto legible sobre el color base: blanco sobre oscuro, tinta sobre claro. */
@@ -76,8 +84,9 @@ export function colorTexto(base: string) {
 /** Contorno explícito, o el color de vivos si contrasta con el relleno; si no, su inverso. */
 export function colorContorno(entrada: Pick<ZonaVisual, "contorno" | "vivos">, relleno: string) {
   if (entrada.contorno && /^#[0-9a-f]{6}$/i.test(entrada.contorno)) return entrada.contorno;
-  return Math.abs(luminosidad(entrada.vivos) - luminosidad(relleno)) > 60
-    ? entrada.vivos
+  const vivos = colorSeguro(entrada.vivos);
+  return Math.abs(luminosidad(vivos) - luminosidad(relleno)) > 60
+    ? vivos
     : relleno === "#ffffff"
       ? "#101018"
       : "#ffffff";
@@ -127,10 +136,11 @@ export function dibujarTexto(ctx: CanvasRenderingContext2D, valor: string, e: Es
 export function componerZona(
   canvas: HTMLCanvasElement,
   id: ZonaId,
-  entrada: ZonaVisual,
+  entradaCruda: ZonaVisual,
   mascara: MascaraZona,
   imagenes: Record<string, CanvasImageSource & { width: number; height: number }> = {},
 ) {
+  const entrada = sanearZona(entradaCruda);
   if (canvas.width !== TAMANO) canvas.width = TAMANO;
   if (canvas.height !== TAMANO) canvas.height = TAMANO;
   // La textura se copia a WebGL tras cada edición: evita una lectura GPU→CPU implícita.

@@ -8,12 +8,11 @@ import {
   NoColorSpace,
   RGBAFormat,
   RepeatWrapping,
-  TextureLoader,
+  Texture,
   UnsignedByteType,
   Vector2,
   type Material,
   type MeshStandardMaterial,
-  type Texture,
 } from "three";
 import { mapasDeZona, type MapasZona } from "@/lib/composicion/mapas";
 import {
@@ -32,6 +31,7 @@ interface TileMalla {
   altura: DataTexture;
 }
 let tile: TileMalla | undefined;
+let usosTile = 0;
 
 function datos(bytes: Uint8Array<ArrayBuffer>) {
   const t = new DataTexture(bytes, LADO_TILE_MALLA, LADO_TILE_MALLA, RGBAFormat, UnsignedByteType);
@@ -46,22 +46,36 @@ function datos(bytes: Uint8Array<ArrayBuffer>) {
   return t;
 }
 
+function crearTile(): TileMalla {
+  const alturas = alturasMalla(LADO_TILE_MALLA, CELDAS_MALLA);
+  const normal = datos(new Uint8Array(normalesDesdeAlturas(alturas, LADO_TILE_MALLA, 5)));
+  const gris = new Uint8Array(alturas.length * 4);
+  alturas.forEach((v, i) => {
+    gris.fill(Math.round(v * 255), i * 4, i * 4 + 3);
+    gris[i * 4 + 3] = 255;
+  });
+  return { normal, altura: datos(gris) };
+}
+
 /**
- * Tile procedural compartido por todas las prendas (≈340 KB en GPU con mipmaps, 256² RGBA ×2:
- * normal y altura). Vive todo el ciclo de la página: no se libera al desmontar un modelo.
+ * Tile procedural compartido (≈ 680 KB en GPU con mipmaps, normal + altura de 256²) con
+ * recuento de usos: se crea con el primer material y se libera al soltar el último.
  */
-export function tileProcedural(): TileMalla {
-  if (!tile) {
-    const alturas = alturasMalla(LADO_TILE_MALLA, CELDAS_MALLA);
-    const normal = datos(new Uint8Array(normalesDesdeAlturas(alturas, LADO_TILE_MALLA, 5)));
-    const gris = new Uint8Array(alturas.length * 4);
-    alturas.forEach((v, i) => {
-      gris.fill(Math.round(v * 255), i * 4, i * 4 + 3);
-      gris[i * 4 + 3] = 255;
-    });
-    tile = { normal, altura: datos(gris) };
+export function adquirirTile(): TileMalla {
+  usosTile++;
+  return (tile ??= crearTile());
+}
+export function liberarTile() {
+  if (usosTile === 0) return;
+  if (--usosTile === 0 && tile) {
+    tile.normal.dispose();
+    tile.altura.dispose();
+    tile = undefined;
   }
-  return tile;
+}
+/** Solo para tests. */
+export function usosTileActivos() {
+  return usosTile;
 }
 
 /**
@@ -75,13 +89,15 @@ export function crearMaterialTela(original?: Material): MeshPhysicalMaterial {
   const material = new MeshPhysicalMaterial({
     roughness: 0.84,
     metalness: 0,
-    sheen: 0.45,
-    sheenRoughness: 0.6,
-    sheenColor: new Color("#f2f2f6"),
+    // Sheen tenue y teñido con el color de la zona (ver `teñirSheen`): un velo blanco
+    // aclararía los oscuros y difuminaría la silueta contra el fondo claro.
+    sheen: 0.3,
+    sheenRoughness: 0.55,
+    sheenColor: new Color("#808080"),
     envMapIntensity: 1,
     side: DoubleSide,
   });
-  const procedural = tileProcedural();
+  const procedural = adquirirTile();
   if (src?.normalMap) {
     // Pliegues horneados del GLB: la malla fina se añade como relieve de segunda capa.
     material.normalMap = src.normalMap;
@@ -100,13 +116,53 @@ export function crearMaterialTela(original?: Material): MeshPhysicalMaterial {
   return material;
 }
 
-const cargador = new TextureLoader();
-async function cargarDato(url: string) {
-  const t = await cargador.loadAsync(url);
-  t.colorSpace = NoColorSpace;
-  t.flipY = false; // convención glTF: UV (0,0) arriba a la izquierda
-  t.anisotropy = ANISOTROPIA_MAX;
-  return t;
+/** Límites de la carga de mapas del atlas: peso, lado y tiempo. */
+export const LIMITES_MAPA = { bytes: 6_000_000, lado: 4096, ms: 10_000 };
+
+/**
+ * Descarga un mapa del atlas con tope de tiempo, de bytes y de dimensiones, y lo decodifica
+ * sin voltear (UV glTF con origen arriba-izquierda). Lanza si se excede cualquier límite.
+ */
+export async function cargarMapa(url: string): Promise<Texture> {
+  const controlador = new AbortController();
+  const temporizador = setTimeout(() => controlador.abort(), LIMITES_MAPA.ms);
+  try {
+    const respuesta = await fetch(url, { signal: controlador.signal });
+    if (!respuesta.ok) throw new Error(`HTTP ${respuesta.status}`);
+    const declarado = Number(respuesta.headers.get("content-length") ?? 0);
+    if (declarado > LIMITES_MAPA.bytes)
+      throw new Error(`Mapa de ${declarado} bytes: excede el límite`);
+    const blob = await respuesta.blob();
+    if (blob.size > LIMITES_MAPA.bytes)
+      throw new Error(`Mapa de ${blob.size} bytes: excede el límite`);
+    const bitmap = await createImageBitmap(blob, { imageOrientation: "none" });
+    if (bitmap.width > LIMITES_MAPA.lado || bitmap.height > LIMITES_MAPA.lado) {
+      bitmap.close();
+      throw new Error(`Mapa de ${bitmap.width}×${bitmap.height}: excede ${LIMITES_MAPA.lado} px`);
+    }
+    const t = new Texture(bitmap);
+    t.colorSpace = NoColorSpace;
+    t.flipY = false;
+    t.generateMipmaps = true;
+    t.minFilter = LinearMipmapLinearFilter;
+    t.anisotropy = ANISOTROPIA_MAX;
+    t.needsUpdate = true;
+    return t;
+  } finally {
+    clearTimeout(temporizador);
+  }
+}
+
+function tileActual() {
+  return tile ?? adquirirTile();
+}
+
+/** Libera el material y su referencia al tile compartido (una sola vez). */
+export function liberarMaterialTela(material: MeshPhysicalMaterial) {
+  if (material.userData.liberado) return;
+  material.userData.liberado = true;
+  material.dispose();
+  liberarTile();
 }
 
 /**
@@ -125,7 +181,12 @@ export async function aplicarMapasAtlas(
   const intentar = async (url: string | undefined, usar: (t: Texture) => void) => {
     if (!url) return;
     try {
-      const t = await cargarDato(url);
+      if (material.userData.liberado) return;
+      const t = await cargarMapa(url);
+      if (material.userData.liberado) {
+        t.dispose();
+        return;
+      }
       cargadas.push(t);
       usar(t);
     } catch (error) {
@@ -138,7 +199,7 @@ export async function aplicarMapasAtlas(
         // Pliegues del atlas: pasan a normalMap y la malla procedural baja a relieve fino.
         material.normalMap = t;
         material.normalScale = new Vector2(1, 1);
-        material.bumpMap = tileProcedural().altura;
+        material.bumpMap = tileActual().altura;
         material.bumpScale = 0.6;
       }),
     !origen.aoGlb &&
@@ -151,7 +212,6 @@ export async function aplicarMapasAtlas(
       intentar(m.malla?.url, (t) => {
         // Normal de malla del atlas sustituye a la procedural.
         t.wrapS = t.wrapT = RepeatWrapping;
-        t.flipY = true;
         const r = m.malla?.repeticion ?? REPETICION_MALLA;
         t.repeat.set(r, r);
         material.normalMap = t;
@@ -160,3 +220,9 @@ export async function aplicarMapasAtlas(
   if (cargadas.length) material.needsUpdate = true;
   return cargadas;
 }
+
+/** Sheen del color de la zona, algo aclarado: mantiene fieles los tonos oscuros. */
+export function teñirSheen(material: MeshPhysicalMaterial, color: string) {
+  material.sheenColor.set(color).lerp(BLANCO, 0.25);
+}
+const BLANCO = new Color("#ffffff");

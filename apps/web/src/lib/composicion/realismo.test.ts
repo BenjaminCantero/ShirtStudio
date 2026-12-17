@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { colorContorno, colorTexto, componerZona, dibujarTexto } from "./canvas";
 import { FUENTES, FUENTE_POR_DEFECTO, fuenteCss, resolverFuente } from "./fuentes";
 import { mapasDeZona } from "./mapas";
@@ -9,7 +9,7 @@ import {
   normalMalla,
   normalesDesdeAlturas,
 } from "./tela";
-import { zonas, zonasAfectadas, type KitVisualInput, type ZonaVisual } from "./zonas";
+import { sanearZona, zonas, zonasAfectadas, type KitVisualInput, type ZonaVisual } from "./zonas";
 
 function ctxMock(anchoTexto = 100) {
   const orden: string[] = [];
@@ -245,5 +245,106 @@ describe("Mapas declarados por el atlas", () => {
       url: "/models/m.png",
       repeticion: undefined,
     });
+  });
+});
+
+describe("Carga de tipografías", () => {
+  const original = {
+    document: globalThis.document,
+    FontFace: (globalThis as { FontFace?: unknown }).FontFace,
+  };
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.resetModules();
+  });
+  async function modulo() {
+    vi.resetModules();
+    return import("./fuentes");
+  }
+  it("carga una vez por fuente y la registra en document.fonts", async () => {
+    const add = vi.fn();
+    const load = vi.fn(() => Promise.resolve(undefined));
+    const FontFaceMock = vi.fn(function (_familia: string, _origen: string) {
+      return { load };
+    });
+    vi.stubGlobal("document", { fonts: { add } });
+    vi.stubGlobal("FontFace", FontFaceMock);
+    const { cargarFuente } = await modulo();
+    expect(await cargarFuente("anton")).toBe(true);
+    expect(await cargarFuente("anton")).toBe(true);
+    expect(FontFaceMock).toHaveBeenCalledTimes(1);
+    expect(FontFaceMock.mock.calls[0]![1]).toContain("/fonts/Anton-Regular.woff2");
+    expect(add).toHaveBeenCalledTimes(1);
+  });
+  it("si falla devuelve false sin lanzar y permite reintentar", async () => {
+    const load = vi.fn().mockRejectedValueOnce(new Error("404")).mockResolvedValue(undefined);
+    vi.stubGlobal("document", { fonts: { add: vi.fn() } });
+    vi.stubGlobal(
+      "FontFace",
+      vi.fn(function () {
+        return { load };
+      }),
+    );
+    const { cargarFuente } = await modulo();
+    expect(await cargarFuente("bebas-neue")).toBe(false);
+    expect(await cargarFuente("bebas-neue")).toBe(true);
+  });
+  it("en SSR (sin document ni FontFace) devuelve false y no toca el DOM", async () => {
+    vi.stubGlobal("document", undefined);
+    vi.stubGlobal("FontFace", undefined);
+    const { cargarFuente } = await modulo();
+    expect(await cargarFuente("anton")).toBe(false);
+    void original;
+  });
+});
+
+describe("Saneado de la capa de composición", () => {
+  it("un color malformado usa un valor seguro y no produce NaN", () => {
+    const z = sanearZona({
+      color: "rojo",
+      secundario: "#12",
+      vivos: undefined as unknown as string,
+      patron: "inventado" as never,
+    });
+    expect(z.color).toBe("#808080");
+    expect(z.secundario).toBe("#808080");
+    expect(z.vivos).toBe("#808080");
+    expect(z.patron).toBe("solido");
+    expect(colorTexto("rojo")).toMatch(/^#/);
+    expect(colorContorno({ vivos: "zzz" }, "#ffffff")).toMatch(/^#[0-9a-f]{6}$/i);
+  });
+  it("valida dorsal (1–2 dígitos), nombre (12 caracteres, sin controles) y grosor", () => {
+    const base = {
+      color: "#112233",
+      secundario: "#112233",
+      vivos: "#ffffff",
+      patron: "solido",
+    } as const;
+    expect(sanearZona({ ...base, dorsal: "07" }).dorsal).toBe("07");
+    expect(sanearZona({ ...base, dorsal: "100" }).dorsal).toBeUndefined();
+    expect(sanearZona({ ...base, dorsal: "A1" }).dorsal).toBeUndefined();
+    expect(sanearZona({ ...base, nombre: "  ÁLVAREZ\u0000‮  " }).nombre).toBe("ÁLVAREZ");
+    expect(sanearZona({ ...base, nombre: "ABCDEFGHIJKLMNOP" }).nombre).toHaveLength(12);
+    expect(sanearZona({ ...base, nombre: "   " }).nombre).toBeUndefined();
+    expect(sanearZona({ ...base, grosorContorno: 5 }).grosorContorno).toBe(0.02);
+    expect(sanearZona({ ...base, grosorContorno: NaN }).grosorContorno).toBeUndefined();
+    expect(sanearZona({ ...base, contorno: "mal" }).contorno).toBeUndefined();
+  });
+  it("componerZona no revienta con colores inválidos", () => {
+    const { ctx, orden } = ctxMock();
+    const canvas = {
+      width: 2048,
+      height: 2048,
+      getContext: () => ctx,
+    } as unknown as HTMLCanvasElement;
+    expect(() =>
+      componerZona(
+        canvas,
+        "camiseta.espalda",
+        { color: "x", secundario: "y", vivos: "z", patron: "franjas", dorsal: "10" },
+        { path: {} as Path2D, bounds: { x: 0, y: 0, ancho: 2048, alto: 2048 } },
+      ),
+    ).not.toThrow();
+    expect(orden.some((o) => o.includes("NaN"))).toBe(false);
   });
 });

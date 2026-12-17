@@ -2,7 +2,6 @@
 
 import {
   Suspense,
-  Component,
   forwardRef,
   useEffect,
   useCallback,
@@ -11,15 +10,17 @@ import {
   useRef,
   useState,
 } from "react";
-import { Canvas, useThree } from "@react-three/fiber";
+import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { ContactShadows, OrbitControls, useGLTF, useProgress } from "@react-three/drei";
 import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
 import {
   Box3,
+  Vector3,
   CanvasTexture,
   LinearFilter,
   LinearMipmapLinearFilter,
   Mesh,
+  PerspectiveCamera,
   type Material,
   NeutralToneMapping,
   SRGBColorSpace,
@@ -31,25 +32,25 @@ import type { OrbitControls as Controls } from "three-stdlib";
 import { cargarImagen } from "@/lib/composicion/imagenes";
 import { cargarMascaras, componerZona } from "@/lib/composicion/canvas";
 import { cargarFuente } from "@/lib/composicion/fuentes";
-import { mapasAtlas, zonas, zonasAfectadas, type KitVisualInput } from "@/lib/composicion/zonas";
+import {
+  colorSeguro,
+  mapasAtlas,
+  zonas,
+  zonasAfectadas,
+  type KitVisualInput,
+} from "@/lib/composicion/zonas";
 import type { KitCanvas3DHandle, KitCanvas3DProps } from "../kit3d/KitCanvas3D";
 import { adaptarKit } from "./adaptador";
-import { ANISOTROPIA_MAX, aplicarMapasAtlas, crearMaterialTela } from "./materialTela";
+import { ErrorVisor } from "./ErrorVisor";
+import { calcularAnclas, type Anclas, type MarcadoresPantalla, type PuntoPantalla } from "./anclas";
+import {
+  ANISOTROPIA_MAX,
+  aplicarMapasAtlas,
+  crearMaterialTela,
+  liberarMaterialTela,
+  teñirSheen,
+} from "./materialTela";
 import { EntornoEstudio, FONDO_ESTUDIO, LUCES_ESTUDIO } from "./escena";
-
-class ErrorVisor extends Component<{ children: React.ReactNode }, { error: boolean }> {
-  override state = { error: false };
-  static getDerivedStateFromError() {
-    return { error: true };
-  }
-  override render() {
-    return this.state.error ? (
-      <p role="alert">No se pudo cargar el kit 3D. Recarga el editor para reintentar.</p>
-    ) : (
-      this.props.children
-    );
-  }
-}
 
 const FOV = 38;
 
@@ -78,11 +79,13 @@ function Modelo({
   entrada,
   onEstado,
   onSuelo,
+  onAnclas,
 }: {
   url: string;
   entrada: KitVisualInput;
   onEstado: (url: string, mensaje: string) => void;
   onSuelo: (url: string, y: number) => void;
+  onAnclas?: (anclas: Anclas) => void;
 }) {
   const [error, setError] = useState<unknown>(null);
   const gltf = useGLTF(url, false, true, (loader) => loader.setMeshoptDecoder(MeshoptDecoder));
@@ -107,6 +110,14 @@ function Modelo({
   useEffect(() => {
     onSuelo(url, new Box3().setFromObject(objeto).min.y);
   }, [objeto, onSuelo, url]);
+  // Puntos 3D de los marcadores de zona (escudo en el pecho, dorsal en la espalda).
+  useEffect(() => {
+    const anclas = calcularAnclas(objeto);
+    if (anclas) {
+      onAnclas?.(anclas);
+      invalidate();
+    }
+  }, [objeto, onAnclas, invalidate]);
   // Mapas opcionales del atlas: cargan en segundo plano y la malla procedural cubre el hueco.
   useEffect(() => {
     let cancelado = false;
@@ -184,6 +195,7 @@ function Modelo({
           (malla.material as MeshPhysicalMaterial).map = textura;
           (malla.material as MeshPhysicalMaterial).needsUpdate = true;
         }
+        teñirSheen(malla.material as MeshPhysicalMaterial, colorSeguro(entrada.zonas[id]!.color));
         componerZona(textura.image, id, entrada.zonas[id]!, mascaras[id]!, imagenes);
         textura.needsUpdate = true;
       }
@@ -213,7 +225,7 @@ function Modelo({
       objeto.traverse((o) => {
         if (o instanceof Mesh) {
           (o.geometry as BufferGeometry).dispose();
-          (o.material as MeshPhysicalMaterial).dispose();
+          liberarMaterialTela(o.material as MeshPhysicalMaterial);
         }
       });
     },
@@ -226,9 +238,33 @@ function Modelo({
   return <primitive object={objeto} dispose={null} />;
 }
 
+/** Proyecta los anclajes a pantalla tras cada frame y los entrega sin pasar por React. */
+function Marcadores({
+  anclas,
+  onMarcadores,
+}: {
+  anclas: React.RefObject<Anclas | null>;
+  onMarcadores: (m: MarcadoresPantalla) => void;
+}) {
+  const v = useMemo(() => new Vector3(), []);
+  useFrame(({ camera }) => {
+    const a = anclas.current;
+    if (!a) return;
+    const proyectar = (p: Vector3, normalZ: number): PuntoPantalla => {
+      const mirando = (camera.position.z - p.z) * normalZ > 0.15 * camera.position.distanceTo(p);
+      v.copy(p).project(camera);
+      return { x: (v.x * 0.5 + 0.5) * 100, y: (-v.y * 0.5 + 0.5) * 100, visible: mirando };
+    };
+    onMarcadores({ escudo: proyectar(a.escudo, 1), dorsal: proyectar(a.dorsal, -1) });
+  });
+  return null;
+}
+
 interface Interaccion {
   onOrbit?: (angle: number, pitch: number) => void;
   onInteract?: () => void;
+  /** Posición en pantalla de los marcadores de zona, actualizada en cada frame. */
+  onMarcadores?: (m: MarcadoresPantalla) => void;
 }
 const Camara = forwardRef<KitCanvas3DHandle, { zoom: number; soloShort?: boolean } & Interaccion>(
   function Camara({ zoom, soloShort, onOrbit, onInteract }, ref) {
@@ -262,6 +298,22 @@ const Camara = forwardRef<KitCanvas3DHandle, { zoom: number; soloShort?: boolean
       }),
       [camera, centro, distancia, invalidate, zoom],
     );
+    // En pantallas estrechas el HUD superior ocupa más alto relativo: baja el encuadre un 8 %.
+    useEffect(() => {
+      if (!(camera instanceof PerspectiveCamera)) return;
+      if (size.width < 640)
+        camera.setViewOffset(
+          size.width,
+          size.height,
+          0,
+          -size.height * 0.08,
+          size.width,
+          size.height,
+        );
+      else camera.clearViewOffset();
+      camera.updateProjectionMatrix();
+      invalidate();
+    }, [camera, size.width, size.height, invalidate]);
     useEffect(() => {
       const direccion = camera.position.clone().sub(controles.current!.target).normalize();
       camera.position
@@ -307,6 +359,10 @@ export const KitVisualViewer = forwardRef<KitCanvas3DHandle, KitVisualViewerProp
       (url: string, mensaje: string) => setEstados((prev) => ({ ...prev, [url]: mensaje })),
       [],
     );
+    const anclas = useRef<Anclas | null>(null);
+    const onAnclas = useCallback((a: Anclas) => {
+      anclas.current = a;
+    }, []);
     const [suelos, setSuelos] = useState<Record<string, number>>({});
     const onSuelo = useCallback(
       (url: string, y: number) =>
@@ -330,12 +386,18 @@ export const KitVisualViewer = forwardRef<KitCanvas3DHandle, KitVisualViewerProp
     if (!disponible) return null;
     return (
       <div className="relative h-full w-full" onPointerDown={(e) => e.stopPropagation()}>
-        <ErrorVisor>
+        <ErrorVisor onError={onWebGLUnavailable}>
           <Canvas
             frameloop="demand"
             dpr={[1, 2]}
             shadows
             camera={{ position: [0, 0.625, 1.85], fov: FOV, near: 0.05, far: 30 }}
+            onCreated={({ gl }) =>
+              gl.domElement.addEventListener("webglcontextlost", (e) => {
+                e.preventDefault();
+                onWebGLUnavailable?.();
+              })
+            }
             gl={{
               preserveDrawingBuffer: true,
               antialias: true,
@@ -378,6 +440,7 @@ export const KitVisualViewer = forwardRef<KitCanvas3DHandle, KitVisualViewerProp
                   entrada={visual}
                   onEstado={onEstado}
                   onSuelo={onSuelo}
+                  onAnclas={onAnclas}
                 />
               )}
               {visual.short && (
@@ -389,6 +452,7 @@ export const KitVisualViewer = forwardRef<KitCanvas3DHandle, KitVisualViewerProp
                 />
               )}
             </Suspense>
+            {props.onMarcadores && <Marcadores anclas={anclas} onMarcadores={props.onMarcadores} />}
             <Camara
               ref={ref}
               zoom={props.zoom ?? 100}
@@ -422,6 +486,7 @@ export const KitR3F = forwardRef<KitCanvas3DHandle, KitCanvas3DProps & Interacci
         onWebGLUnavailable={props.onWebGLUnavailable}
         onOrbit={props.onOrbit}
         onInteract={props.onInteract}
+        onMarcadores={props.onMarcadores}
       />
     );
   },

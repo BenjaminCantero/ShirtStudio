@@ -42,6 +42,9 @@ export function fuenteCss(id: string | undefined, tamanoPx: number) {
 const cargas = new Map<string, Promise<boolean>>();
 /** Carga una vez la tipografía vía FontFace; devuelve false (sin lanzar) si falla. */
 export function cargarFuente(id: string | undefined): Promise<boolean> {
+  // SSR / entornos sin DOM: sin fuente cargable, se usa la pila de respaldo.
+  if (typeof document === "undefined" || typeof FontFace === "undefined")
+    return Promise.resolve(false);
   const fuente = resolverFuente(id);
   let carga = cargas.get(fuente.id);
   if (!carga) {

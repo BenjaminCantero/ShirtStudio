@@ -73,3 +73,42 @@ export function posicionTexto(id: ZonaId, x: number, y: number) {
 
 /** Mapas opcionales declarados por el atlas (ver `mapas.ts`); `undefined` en el atlas actual. */
 export const mapasAtlas: unknown = (atlas as { mapas?: unknown }).mapas;
+
+const HEX = /^#[0-9a-f]{6}$/i;
+const CONTROL = /[\p{Cc}\p{Cf}\p{Cs}]/gu;
+const COLOR_SEGURO = "#808080";
+export const PATRONES: readonly Patron[] = ["solido", "franjas", "bandas", "hex", "esports"];
+
+/** Color #RRGGBB válido o, si viene malformado, el valor seguro indicado. */
+export function colorSeguro(valor: unknown, defecto = COLOR_SEGURO): string {
+  return typeof valor === "string" && HEX.test(valor) ? valor : defecto;
+}
+
+/**
+ * Normaliza los valores visuales antes de dibujar: colores malformados → gris/valor seguro,
+ * dorsal solo 1–2 dígitos (como el esquema compartido), nombre NFC sin controles y de hasta
+ * 12 caracteres, grosor acotado a 0–0,02. No lanza nunca.
+ */
+export function sanearZona(zona: ZonaVisual): ZonaVisual {
+  const color = colorSeguro(zona.color);
+  const nombre =
+    typeof zona.nombre === "string"
+      ? Array.from(zona.nombre.normalize("NFC").replace(CONTROL, "")).slice(0, 12).join("").trim()
+      : "";
+  const grosor = zona.grosorContorno;
+  return {
+    ...zona,
+    color,
+    secundario: colorSeguro(zona.secundario, color),
+    vivos: colorSeguro(zona.vivos, color),
+    patron: PATRONES.includes(zona.patron) ? zona.patron : "solido",
+    nombre: nombre || undefined,
+    dorsal:
+      typeof zona.dorsal === "string" && /^[0-9]{1,2}$/.test(zona.dorsal) ? zona.dorsal : undefined,
+    contorno: zona.contorno && HEX.test(zona.contorno) ? zona.contorno : undefined,
+    grosorContorno:
+      typeof grosor === "number" && Number.isFinite(grosor)
+        ? Math.min(0.02, Math.max(0, grosor))
+        : undefined,
+  };
+}
