@@ -12,7 +12,8 @@ const VARIANTS: Record<ButtonVariant, string> = {
     "bg-transparent text-on-surface border border-outline hover:bg-surface-high hover:border-outline-strong active:bg-surface-highest",
   ghost:
     "bg-transparent text-on-surface-variant hover:bg-surface-high hover:text-on-surface active:bg-surface-highest",
-  danger: "bg-transparent text-error-fg border border-error/50 hover:bg-error/10 active:bg-error/20",
+  danger:
+    "bg-transparent text-error-fg border border-error/50 hover:bg-error/10 active:bg-error/20",
 };
 
 const SIZES: Record<ButtonSize, string> = {

@@ -30,7 +30,7 @@ export function SectionHeader({
       <div className="max-w-2xl">
         {label && <MonoLabel className="text-primary mb-3 block">{`// ${label}`}</MonoLabel>}
         <Heading
-          className={`text-on-surface font-black tracking-tight uppercase leading-[1.05] ${
+          className={`text-on-surface font-black uppercase leading-[1.05] tracking-tight ${
             size === "lg" ? "text-3xl sm:text-5xl" : "text-2xl sm:text-3xl"
           }`}
         >

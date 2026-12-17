@@ -35,30 +35,60 @@
   --animate-scan: scan 5s linear infinite;
 
   @keyframes float {
-    0%, 100% { translate: 0 0; }
-    50% { translate: 0 -12px; }
+    0%,
+    100% {
+      translate: 0 0;
+    }
+    50% {
+      translate: 0 -12px;
+    }
   }
   @keyframes breathe {
-    0%, 100% { transform: scale(1); opacity: 0.55; }
-    50% { transform: scale(0.82); opacity: 0.3; }
+    0%,
+    100% {
+      transform: scale(1);
+      opacity: 0.55;
+    }
+    50% {
+      transform: scale(0.82);
+      opacity: 0.3;
+    }
   }
   @keyframes marquee {
-    to { transform: translateX(-50%); }
+    to {
+      transform: translateX(-50%);
+    }
   }
   @keyframes orbit {
-    to { transform: rotate(360deg); }
+    to {
+      transform: rotate(360deg);
+    }
   }
   @keyframes shimmer {
-    0% { background-position: 200% 0; }
-    100% { background-position: -200% 0; }
+    0% {
+      background-position: 200% 0;
+    }
+    100% {
+      background-position: -200% 0;
+    }
   }
   @keyframes rise {
-    from { opacity: 0; transform: translateY(18px); }
-    to { opacity: 1; transform: none; }
+    from {
+      opacity: 0;
+      transform: translateY(18px);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
   }
   @keyframes scan {
-    from { transform: translateY(-100%); }
-    to { transform: translateY(100%); }
+    from {
+      transform: translateY(-100%);
+    }
+    to {
+      transform: translateY(100%);
+    }
   }
 }
 
@@ -91,7 +121,11 @@
 
 /* Variante para fondos de visor: puntos violetas muy tenues. */
 @utility bg-dots-primary {
-  background-image: radial-gradient(circle, color-mix(in srgb, var(--color-primary) 35%, transparent) 1px, transparent 1px);
+  background-image: radial-gradient(
+    circle,
+    color-mix(in srgb, var(--color-primary) 35%, transparent) 1px,
+    transparent 1px
+  );
   background-size: 24px 24px;
   mask-image: radial-gradient(ellipse 75% 70% at 50% 50%, #000 20%, transparent 100%);
 }
@@ -104,7 +138,12 @@
 }
 
 @utility text-gradient {
-  background-image: linear-gradient(95deg, var(--color-primary) 0%, var(--color-primary-fixed) 40%, var(--color-tertiary) 100%);
+  background-image: linear-gradient(
+    95deg,
+    var(--color-primary) 0%,
+    var(--color-primary-fixed) 40%,
+    var(--color-tertiary) 100%
+  );
   background-clip: text;
   -webkit-background-clip: text;
   color: transparent;
@@ -119,8 +158,16 @@
     inset: 0;
     padding: 1px;
     border-radius: inherit;
-    background: linear-gradient(145deg, color-mix(in srgb, var(--color-primary) 70%, transparent), transparent 40%, transparent 60%, color-mix(in srgb, var(--color-tertiary) 55%, transparent));
-    mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+    background: linear-gradient(
+      145deg,
+      color-mix(in srgb, var(--color-primary) 70%, transparent),
+      transparent 40%,
+      transparent 60%,
+      color-mix(in srgb, var(--color-tertiary) 55%, transparent)
+    );
+    mask:
+      linear-gradient(#000 0 0) content-box,
+      linear-gradient(#000 0 0);
     mask-composite: exclude;
     -webkit-mask-composite: xor;
     pointer-events: none;
@@ -129,7 +176,10 @@
 
 /* Tarjeta con elevación al pasar el cursor: lift + glow. Combinar con `group`. */
 @utility card-lift {
-  transition: transform 0.3s ease, box-shadow 0.3s ease, border-color 0.3s ease;
+  transition:
+    transform 0.3s ease,
+    box-shadow 0.3s ease,
+    border-color 0.3s ease;
   &:hover {
     transform: translateY(-6px);
     box-shadow: 0 20px 48px -12px color-mix(in srgb, var(--color-primary) 18%, transparent);
@@ -140,7 +190,10 @@
 /* Glow violeta que se intensifica en hover. */
 @utility glow-primary {
   box-shadow: 0 0 16px rgba(167, 139, 250, 0.35);
-  transition: box-shadow 0.3s ease, background-color 0.2s ease, transform 0.15s ease;
+  transition:
+    box-shadow 0.3s ease,
+    background-color 0.2s ease,
+    transform 0.15s ease;
   &:hover {
     box-shadow: 0 0 34px rgba(167, 139, 250, 0.6);
   }
@@ -150,7 +203,9 @@
 .reveal {
   opacity: 0;
   transform: translateY(24px);
-  transition: opacity 0.7s cubic-bezier(0.2, 0.7, 0.2, 1), transform 0.7s cubic-bezier(0.2, 0.7, 0.2, 1);
+  transition:
+    opacity 0.7s cubic-bezier(0.2, 0.7, 0.2, 1),
+    transform 0.7s cubic-bezier(0.2, 0.7, 0.2, 1);
 }
 .reveal[data-in="true"] {
   opacity: 1;
@@ -168,7 +223,9 @@
 .kit-svg rect,
 .kit-svg circle,
 .kit-svg text {
-  transition: fill 0.5s ease, stroke 0.5s ease;
+  transition:
+    fill 0.5s ease,
+    stroke 0.5s ease;
 }
 
 .marquee:hover .animate-marquee {

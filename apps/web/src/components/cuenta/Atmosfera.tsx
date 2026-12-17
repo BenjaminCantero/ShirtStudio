@@ -6,7 +6,7 @@ export function Atmosfera({ children, className }: { children: ReactNode; classN
   return (
     <div className="relative overflow-x-clip">
       <Orb tone="primary" className="-top-32 left-1/4 h-96 w-[32rem]" />
-      <Orb tone="tertiary" className="top-1/3 -right-32 h-72 w-72" />
+      <Orb tone="tertiary" className="-right-32 top-1/3 h-72 w-72" />
       <div className="bg-dots absolute inset-0" aria-hidden="true" />
       <div className={`relative ${className ?? ""}`}>{children}</div>
     </div>
@@ -25,7 +25,13 @@ export function TarjetaAuth({ children, className }: { children: ReactNode; clas
 }
 
 /** Chip HUD: punto + texto mono. */
-export function ChipHud({ children, tone = "tertiary" }: { children: ReactNode; tone?: "primary" | "tertiary" }) {
+export function ChipHud({
+  children,
+  tone = "tertiary",
+}: {
+  children: ReactNode;
+  tone?: "primary" | "tertiary";
+}) {
   return (
     <div className="bg-surface-high border-outline-variant inline-flex items-center gap-2 rounded-full border px-3 py-1">
       <span
@@ -33,7 +39,7 @@ export function ChipHud({ children, tone = "tertiary" }: { children: ReactNode; 
         aria-hidden="true"
       />
       <span
-        className={`${tone === "tertiary" ? "text-tertiary" : "text-primary"} font-mono text-[11px] tracking-wider uppercase`}
+        className={`${tone === "tertiary" ? "text-tertiary" : "text-primary"} font-mono text-[11px] uppercase tracking-wider`}
       >
         {children}
       </span>

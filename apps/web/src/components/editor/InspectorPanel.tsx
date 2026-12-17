@@ -122,11 +122,19 @@ export function InspectorPanel({
             </>
           ) : null}
         </p>
-        <Button variant="glow" size="lg" onClick={onExportPng} loading={exportando} className="w-full font-bold uppercase">
+        <Button
+          variant="glow"
+          size="lg"
+          onClick={onExportPng}
+          loading={exportando}
+          className="w-full font-bold uppercase"
+        >
           {!exportando && <Ico name="download" />}
           Exportar PNG
         </Button>
-        <p className="text-on-surface-variant text-center text-xs">Imagen de la vista actual, a doble resolución.</p>
+        <p className="text-on-surface-variant text-center text-xs">
+          Imagen de la vista actual, a doble resolución.
+        </p>
         <p
           className="text-on-surface-variant/70 cursor-not-allowed text-center font-mono text-[11px] tracking-[0.06em]"
           aria-disabled="true"

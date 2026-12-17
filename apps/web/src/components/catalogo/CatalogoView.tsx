@@ -107,9 +107,7 @@ export function CatalogoView({ plantillas, estadoInicial, filtrosIniciales }: Ca
             </p>
           </div>
 
-          <dl
-            className="bg-surface/80 border-outline-variant animate-rise grid grid-cols-3 gap-px overflow-hidden rounded-2xl border backdrop-blur-md [animation-delay:300ms] lg:w-[360px]"
-          >
+          <dl className="bg-surface/80 border-outline-variant animate-rise grid grid-cols-3 gap-px overflow-hidden rounded-2xl border backdrop-blur-md [animation-delay:300ms] lg:w-[360px]">
             {stats.map((s) => (
               <div key={s.k} className="bg-surface px-4 py-4 sm:px-5 sm:py-5">
                 <dt>
@@ -169,7 +167,12 @@ export function CatalogoView({ plantillas, estadoInicial, filtrosIniciales }: Ca
                   </option>
                 ))}
               </FiltroSelect>
-              <Button variant="ghost" onClick={limpiar} disabled={!hayFiltros(filtros)} className="min-h-10">
+              <Button
+                variant="ghost"
+                onClick={limpiar}
+                disabled={!hayFiltros(filtros)}
+                className="min-h-10"
+              >
                 Reset
               </Button>
             </div>
@@ -238,7 +241,7 @@ export function CatalogoView({ plantillas, estadoInicial, filtrosIniciales }: Ca
           )}
         </div>
 
-        <Reveal as="section" className="mt-16" >
+        <Reveal as="section" className="mt-16">
           <div
             aria-labelledby="banner-titulo"
             role="region"

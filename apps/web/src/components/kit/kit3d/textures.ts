@@ -143,14 +143,51 @@ function drawEsportsTorso(
       ctx.scale(-1, 1);
     }
     // Contorno del panel lateral, doble trazo
-    neon([[10, 92], [76, 124], [100, 300], [74, 476]], 6);
-    neon([[0, 112], [58, 142], [78, 300], [54, 476]], 2.5);
+    neon(
+      [
+        [10, 92],
+        [76, 124],
+        [100, 300],
+        [74, 476],
+      ],
+      6,
+    );
+    neon(
+      [
+        [0, 112],
+        [58, 142],
+        [78, 300],
+        [54, 476],
+      ],
+      2.5,
+    );
     // Hombro / pecho: líneas que bajan del cuello hacia la sisa
     if (!isBack) {
-      neon([[190, 40], [140, 104], [54, 104]], 5);
-      neon([[210, 56], [160, 122], [106, 122]], 2.5);
+      neon(
+        [
+          [190, 40],
+          [140, 104],
+          [54, 104],
+        ],
+        5,
+      );
+      neon(
+        [
+          [210, 56],
+          [160, 122],
+          [106, 122],
+        ],
+        2.5,
+      );
     } else {
-      neon([[200, 34], [156, 64], [60, 64]], 4);
+      neon(
+        [
+          [200, 34],
+          [156, 64],
+          [60, 64],
+        ],
+        4,
+      );
     }
     // Nodos tipo circuito
     ctx.beginPath();
@@ -161,8 +198,26 @@ function drawEsportsTorso(
   }
 
   // Chevron inferior sobre el dobladillo
-  neon([[0, 440], [110, 418], [256, 448], [402, 418], [512, 440]], 5);
-  neon([[40, 458], [130, 440], [256, 466], [382, 440], [472, 458]], 2);
+  neon(
+    [
+      [0, 440],
+      [110, 418],
+      [256, 448],
+      [402, 418],
+      [512, 440],
+    ],
+    5,
+  );
+  neon(
+    [
+      [40, 458],
+      [130, 440],
+      [256, 466],
+      [382, 440],
+      [472, 458],
+    ],
+    2,
+  );
 
   ctx.restore();
 }
@@ -178,10 +233,42 @@ function drawEsportsSleeve(ctx: CanvasRenderingContext2D, colorVivos: string) {
   ctx.shadowBlur = 12;
   ctx.lineJoin = "miter";
   for (const [pts, w] of [
-    [[[60, 512], [60, 700], [110, 790], [110, 934]], 5],
-    [[[452, 512], [452, 700], [402, 790], [402, 934]], 5],
-    [[[84, 512], [84, 690], [134, 780], [134, 934]], 2],
-    [[[428, 512], [428, 690], [378, 780], [378, 934]], 2],
+    [
+      [
+        [60, 512],
+        [60, 700],
+        [110, 790],
+        [110, 934],
+      ],
+      5,
+    ],
+    [
+      [
+        [452, 512],
+        [452, 700],
+        [402, 790],
+        [402, 934],
+      ],
+      5,
+    ],
+    [
+      [
+        [84, 512],
+        [84, 690],
+        [134, 780],
+        [134, 934],
+      ],
+      2,
+    ],
+    [
+      [
+        [428, 512],
+        [428, 690],
+        [378, 780],
+        [378, 934],
+      ],
+      2,
+    ],
   ] as [[number, number][], number][]) {
     ctx.lineWidth = w;
     ctx.beginPath();
@@ -191,7 +278,13 @@ function drawEsportsSleeve(ctx: CanvasRenderingContext2D, colorVivos: string) {
   ctx.restore();
 }
 
-function drawShield(ctx: CanvasRenderingContext2D, cx: number, cy: number, colorVivos: string, tinta: string) {
+function drawShield(
+  ctx: CanvasRenderingContext2D,
+  cx: number,
+  cy: number,
+  colorVivos: string,
+  tinta: string,
+) {
   ctx.save();
   ctx.translate(cx, cy);
   ctx.beginPath();

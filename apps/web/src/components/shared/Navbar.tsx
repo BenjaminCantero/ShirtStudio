@@ -83,7 +83,10 @@ export function Navbar() {
                 {l.label}
                 {l.href === "/editor" && (
                   <span className="bg-tertiary/10 text-tertiary border-tertiary/30 flex items-center gap-1.5 rounded-full border px-2 py-0.5 font-mono text-[10px] font-semibold tracking-wider">
-                    <span className="bg-tertiary h-1.5 w-1.5 animate-pulse rounded-full" aria-hidden="true" />
+                    <span
+                      className="bg-tertiary h-1.5 w-1.5 animate-pulse rounded-full"
+                      aria-hidden="true"
+                    />
                     EN VIVO
                   </span>
                 )}

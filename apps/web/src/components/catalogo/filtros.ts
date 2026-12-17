@@ -21,11 +21,7 @@ function uno<T extends string>(valor: Param, validos: readonly T[]): T | null {
   return validos.find((x) => x === v) ?? null;
 }
 
-export function filtrosDeParams(p: {
-  tipo?: Param;
-  cuello?: Param;
-  manga?: Param;
-}): Filtros {
+export function filtrosDeParams(p: { tipo?: Param; cuello?: Param; manga?: Param }): Filtros {
   return {
     tipo: uno(p.tipo, TIPOS),
     cuello: uno(p.cuello, CUELLOS),

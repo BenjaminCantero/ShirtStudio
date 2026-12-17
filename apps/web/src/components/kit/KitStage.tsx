@@ -12,11 +12,19 @@ import { KitPreview, type KitPreviewProps, type KitVista } from "./KitPreview";
 import { KitCanvas3D, type KitCanvas3DHandle } from "./kit3d/KitCanvas3D";
 import { useReducedMotion } from "@/components/motion/useReducedMotion";
 
-export interface KitStageProps
-  extends Pick<
-    KitPreviewProps,
-    "colorCuerpo" | "colorMangas" | "colorVivos" | "colorShort" | "patron" | "numero" | "nombre" | "cuello" | "manga" | "mostrarShort"
-  > {
+export interface KitStageProps extends Pick<
+  KitPreviewProps,
+  | "colorCuerpo"
+  | "colorMangas"
+  | "colorVivos"
+  | "colorShort"
+  | "patron"
+  | "numero"
+  | "nombre"
+  | "cuello"
+  | "manga"
+  | "mostrarShort"
+> {
   /** Etiqueta HUD de la barra superior. */
   label?: string;
   /** Gira sola al montar (se ignora con prefers-reduced-motion). */
@@ -36,7 +44,13 @@ const PRESETS: { id: Exclude<Preset, "libre">; label: string; angle: number }[] 
   { id: "tres", label: "3/4", angle: 35 },
 ];
 
-const PATRON = { solido: "Sólido", franjas: "Franjas", bandas: "Banda", hex: "Hexágonos", esports: "Esports" } as const;
+const PATRON = {
+  solido: "Sólido",
+  franjas: "Franjas",
+  bandas: "Banda",
+  hex: "Hexágonos",
+  esports: "Esports",
+} as const;
 const CUELLO = { redondo: "Redondo", v: "En V", polo: "Polo" } as const;
 const AUTO_SPEED = 20; // grados por segundo
 
@@ -110,7 +124,8 @@ export function KitStage({
       el.style.transform = `rotateY(${rot.toFixed(2)}deg)`;
       el.style.filter = `brightness(${(1 - 0.4 * Math.abs(Math.sin((rot * Math.PI) / 180))).toFixed(3)})`;
     }
-    if (readRef.current) readRef.current.textContent = `ROT_Y ${String(Math.round(a) % 360).padStart(3, "0")}°`;
+    if (readRef.current)
+      readRef.current.textContent = `ROT_Y ${String(Math.round(a) % 360).padStart(3, "0")}°`;
     if (back !== st.back) {
       st.back = back;
       setVista(back ? "espalda" : "frente");
@@ -258,7 +273,9 @@ export function KitStage({
                 aria-pressed={on}
                 onClick={() => onPreset(p)}
                 className={`rounded-md px-2.5 py-1.5 tracking-wider transition-colors ${
-                  on ? "bg-surface-highest text-primary font-bold" : "text-on-surface-variant hover:text-on-surface"
+                  on
+                    ? "bg-surface-highest text-primary font-bold"
+                    : "text-on-surface-variant hover:text-on-surface"
                 }`}
               >
                 {p.label}
@@ -270,9 +287,13 @@ export function KitStage({
             aria-pressed={auto}
             disabled={reduced}
             onClick={onAuto}
-            title={reduced ? "Giro automático desactivado por preferencia de movimiento" : undefined}
+            title={
+              reduced ? "Giro automático desactivado por preferencia de movimiento" : undefined
+            }
             className={`flex items-center gap-1.5 rounded-md px-2.5 py-1.5 tracking-wider transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${
-              auto ? "bg-surface-highest text-tertiary font-bold" : "text-on-surface-variant hover:text-on-surface"
+              auto
+                ? "bg-surface-highest text-tertiary font-bold"
+                : "text-on-surface-variant hover:text-on-surface"
             }`}
           >
             <span
@@ -296,18 +317,24 @@ export function KitStage({
         onPointerUp={onPointerUp}
         onPointerCancel={onPointerUp}
         onKeyDown={onKeyDown}
-        className={`group/stage bg-surface-lowest relative cursor-grab touch-pan-y overflow-hidden select-none focus-visible:outline-offset-[-3px] active:cursor-grabbing ${stageClassName}`}
+        className={`group/stage bg-surface-lowest relative cursor-grab touch-pan-y select-none overflow-hidden focus-visible:outline-offset-[-3px] active:cursor-grabbing ${stageClassName}`}
       >
         <div className="bg-dots-primary absolute inset-0 opacity-30" aria-hidden="true" />
         <div
-          className="bg-primary/15 pointer-events-none absolute top-1/2 left-1/2 h-72 w-72 -translate-x-1/2 -translate-y-1/2 rounded-full blur-[110px] transition-colors duration-700"
+          className="bg-primary/15 pointer-events-none absolute left-1/2 top-1/2 h-72 w-72 -translate-x-1/2 -translate-y-1/2 rounded-full blur-[110px] transition-colors duration-700"
           aria-hidden="true"
         />
-        <div className="bg-tertiary/10 pointer-events-none absolute -right-10 -bottom-10 h-56 w-56 rounded-full blur-[100px]" aria-hidden="true" />
+        <div
+          className="bg-tertiary/10 pointer-events-none absolute -bottom-10 -right-10 h-56 w-56 rounded-full blur-[100px]"
+          aria-hidden="true"
+        />
 
-        <div className="absolute inset-x-0 top-[3%] bottom-[10%] flex items-center justify-center [perspective:1100px]">
+        <div className="absolute inset-x-0 bottom-[10%] top-[3%] flex items-center justify-center [perspective:1100px]">
           <div className="animate-float h-full max-w-full" style={{ aspectRatio: `400 / ${alto}` }}>
-            <div ref={rotRef} className="relative h-full w-full will-change-transform [transform-style:preserve-3d]">
+            <div
+              ref={rotRef}
+              className="relative h-full w-full will-change-transform [transform-style:preserve-3d]"
+            >
               {webglOk ? (
                 <KitCanvas3D
                   ref={canvas3dRef}
@@ -340,10 +367,20 @@ export function KitStage({
                 />
               )}
               {hotspots && frente && (
-                <Hotspot tone="primary" style={{ left: "38.8%", top: pct(124) }} title="ESCUDO // PECHO" text="Zona editable: escudo del club" />
+                <Hotspot
+                  tone="primary"
+                  style={{ left: "38.8%", top: pct(124) }}
+                  title="ESCUDO // PECHO"
+                  text="Zona editable: escudo del club"
+                />
               )}
               {hotspots && !frente && (
-                <Hotspot tone="tertiary" style={{ left: "50%", top: pct(172) }} title="DORSAL // ESPALDA" text={`#${numero}${nombre ? ` ${nombre.toUpperCase()}` : ""}`} />
+                <Hotspot
+                  tone="tertiary"
+                  style={{ left: "50%", top: pct(172) }}
+                  title="DORSAL // ESPALDA"
+                  text={`#${numero}${nombre ? ` ${nombre.toUpperCase()}` : ""}`}
+                />
               )}
             </div>
           </div>
@@ -406,7 +443,10 @@ function Hotspot({
   text: string;
   style: React.CSSProperties;
 }) {
-  const c = tone === "primary" ? { ping: "bg-primary/30", dot: "bg-primary", t: "text-primary" } : { ping: "bg-tertiary/30", dot: "bg-tertiary", t: "text-tertiary" };
+  const c =
+    tone === "primary"
+      ? { ping: "bg-primary/30", dot: "bg-primary", t: "text-primary" }
+      : { ping: "bg-tertiary/30", dot: "bg-tertiary", t: "text-tertiary" };
   return (
     <button
       type="button"
@@ -416,10 +456,13 @@ function Hotspot({
       style={style}
     >
       <span className="relative flex h-4 w-4 items-center justify-center">
-        <span className={`absolute h-8 w-8 animate-ping rounded-full ${c.ping}`} aria-hidden="true" />
+        <span
+          className={`absolute h-8 w-8 animate-ping rounded-full ${c.ping}`}
+          aria-hidden="true"
+        />
         <span className={`relative h-3 w-3 rounded-full shadow-lg ${c.dot}`} />
       </span>
-      <span className="bg-surface-highest border-outline-variant pointer-events-none absolute top-full left-1/2 z-20 mt-1 hidden -translate-x-1/2 flex-col rounded-lg border px-3 py-1.5 text-left font-mono text-[11px] whitespace-nowrap shadow-xl group-hover/pin:flex group-focus-visible/pin:flex">
+      <span className="bg-surface-highest border-outline-variant pointer-events-none absolute left-1/2 top-full z-20 mt-1 hidden -translate-x-1/2 flex-col whitespace-nowrap rounded-lg border px-3 py-1.5 text-left font-mono text-[11px] shadow-xl group-hover/pin:flex group-focus-visible/pin:flex">
         <span className={`${c.t} font-semibold`}>{title}</span>
         <span className="text-on-surface-variant">{text}</span>
       </span>

@@ -12,7 +12,10 @@ interface FiltroSelectProps {
 export function FiltroSelect({ id, label, value, onChange, children }: FiltroSelectProps) {
   return (
     <div className="flex min-w-0 flex-1 flex-col gap-1.5 sm:flex-none">
-      <label htmlFor={id} className="text-on-surface-variant font-mono text-[11px] uppercase tracking-[0.08em]">
+      <label
+        htmlFor={id}
+        className="text-on-surface-variant font-mono text-[11px] uppercase tracking-[0.08em]"
+      >
         {label}
       </label>
       <div className="relative">

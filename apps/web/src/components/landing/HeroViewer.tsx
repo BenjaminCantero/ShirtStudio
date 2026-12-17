@@ -19,10 +19,50 @@ interface Combinacion {
 }
 
 const COMBINACIONES: Combinacion[] = [
-  { nombre: "Violeta y menta", cuerpo: "#a78bfa", mangas: "#a78bfa", vivos: "#34d399", short: "#09090b", patron: "solido", cuello: "redondo", numero: "10", dorsal: "Capitán" },
-  { nombre: "Blanco y negro a franjas", cuerpo: "#fafafa", mangas: "#09090b", vivos: "#09090b", short: "#09090b", patron: "franjas", cuello: "redondo", numero: "9", dorsal: "Goleador" },
-  { nombre: "Negro y rojo", cuerpo: "#09090b", mangas: "#ef4444", vivos: "#fafafa", short: "#09090b", patron: "bandas", cuello: "v", numero: "7", dorsal: "Extremo" },
-  { nombre: "Verde esmeralda", cuerpo: "#047857", mangas: "#047857", vivos: "#fafafa", short: "#fafafa", patron: "solido", cuello: "polo", numero: "1", dorsal: "Arquero" },
+  {
+    nombre: "Violeta y menta",
+    cuerpo: "#a78bfa",
+    mangas: "#a78bfa",
+    vivos: "#34d399",
+    short: "#09090b",
+    patron: "solido",
+    cuello: "redondo",
+    numero: "10",
+    dorsal: "Capitán",
+  },
+  {
+    nombre: "Blanco y negro a franjas",
+    cuerpo: "#fafafa",
+    mangas: "#09090b",
+    vivos: "#09090b",
+    short: "#09090b",
+    patron: "franjas",
+    cuello: "redondo",
+    numero: "9",
+    dorsal: "Goleador",
+  },
+  {
+    nombre: "Negro y rojo",
+    cuerpo: "#09090b",
+    mangas: "#ef4444",
+    vivos: "#fafafa",
+    short: "#09090b",
+    patron: "bandas",
+    cuello: "v",
+    numero: "7",
+    dorsal: "Extremo",
+  },
+  {
+    nombre: "Verde esmeralda",
+    cuerpo: "#047857",
+    mangas: "#047857",
+    vivos: "#fafafa",
+    short: "#fafafa",
+    patron: "solido",
+    cuello: "polo",
+    numero: "1",
+    dorsal: "Arquero",
+  },
 ];
 
 export function HeroViewer() {
@@ -51,7 +91,13 @@ export function HeroViewer() {
         </div>
         <div role="group" aria-label="Combinaciones de color" className="flex items-center gap-3">
           {COMBINACIONES.map((k, i) => (
-            <ColorSwatch key={k.nombre} color={k.cuerpo} label={k.nombre} selected={i === idx} onSelect={() => setIdx(i)} />
+            <ColorSwatch
+              key={k.nombre}
+              color={k.cuerpo}
+              label={k.nombre}
+              selected={i === idx}
+              onSelect={() => setIdx(i)}
+            />
           ))}
         </div>
       </div>

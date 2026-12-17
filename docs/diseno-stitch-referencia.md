@@ -8,15 +8,15 @@ Fecha de captura: 2026-11-28.
 
 ```css
 :root {
-  --primary: #4F46E5;        /* Índigo de acción / botones / acento */
-  --primary-hover: #4338CA;
-  --primary-light: #EEF2FF;
-  --bg-page: #FAFAFD;        /* Fondo general */
-  --surface: #FFFFFF;        /* Tarjetas, modales y lienzos */
-  --border: #E5E7EB;
-  --text-main: #111827;      /* Titulares */
-  --text-muted: #6B7280;     /* Descripciones y placeholders */
-  --font-family: 'Plus Jakarta Sans', sans-serif;
+  --primary: #4f46e5; /* Índigo de acción / botones / acento */
+  --primary-hover: #4338ca;
+  --primary-light: #eef2ff;
+  --bg-page: #fafafd; /* Fondo general */
+  --surface: #ffffff; /* Tarjetas, modales y lienzos */
+  --border: #e5e7eb;
+  --text-main: #111827; /* Titulares */
+  --text-muted: #6b7280; /* Descripciones y placeholders */
+  --font-family: "Plus Jakarta Sans", sans-serif;
 }
 ```
 
@@ -25,24 +25,47 @@ Fecha de captura: 2026-11-28.
 ### A. Barra superior global (Navbar.html)
 
 ```html
-<header class="w-full bg-white border-b border-gray-200 px-6 py-3 flex items-center justify-between sticky top-0 z-50">
+<header
+  class="sticky top-0 z-50 flex w-full items-center justify-between border-b border-gray-200 bg-white px-6 py-3"
+>
   <div class="flex items-center gap-3">
-    <div class="w-9 h-9 rounded-xl bg-indigo-50 border border-indigo-100 flex items-center justify-center text-indigo-600 font-bold">
-      <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z" />
+    <div
+      class="flex h-9 w-9 items-center justify-center rounded-xl border border-indigo-100 bg-indigo-50 font-bold text-indigo-600"
+    >
+      <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          stroke-width="2"
+          d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z"
+        />
       </svg>
     </div>
     <span class="text-xl font-bold tracking-tight text-gray-900">CreateShirt</span>
   </div>
 
-  <nav class="hidden md:flex items-center gap-1 bg-gray-100/80 p-1 rounded-xl">
-    <a href="/catalogo" class="px-4 py-1.5 text-sm font-medium text-gray-600 hover:text-gray-900 rounded-lg">Catálogo</a>
-    <a href="/editor" class="px-4 py-1.5 text-sm font-semibold text-white bg-indigo-600 rounded-lg shadow-sm">Editor 3D</a>
-    <a href="/mis-disenos" class="px-4 py-1.5 text-sm font-medium text-gray-600 hover:text-gray-900 rounded-lg">Mis diseños</a>
+  <nav class="hidden items-center gap-1 rounded-xl bg-gray-100/80 p-1 md:flex">
+    <a
+      href="/catalogo"
+      class="rounded-lg px-4 py-1.5 text-sm font-medium text-gray-600 hover:text-gray-900"
+      >Catálogo</a
+    >
+    <a
+      href="/editor"
+      class="rounded-lg bg-indigo-600 px-4 py-1.5 text-sm font-semibold text-white shadow-sm"
+      >Editor 3D</a
+    >
+    <a
+      href="/mis-disenos"
+      class="rounded-lg px-4 py-1.5 text-sm font-medium text-gray-600 hover:text-gray-900"
+      >Mis diseños</a
+    >
   </nav>
 
   <div class="flex items-center gap-3">
-    <button class="px-4 py-2 text-sm font-semibold text-white bg-indigo-600 hover:bg-indigo-700 rounded-xl transition shadow-sm">
+    <button
+      class="rounded-xl bg-indigo-600 px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-indigo-700"
+    >
       Iniciar sesión
     </button>
   </div>
@@ -52,26 +75,41 @@ Fecha de captura: 2026-11-28.
 ### B. Tarjeta de modelo de camiseta (ShirtCard.html)
 
 ```html
-<div class="group bg-white rounded-2xl border border-gray-200 overflow-hidden hover:shadow-lg transition-all duration-300 flex flex-col">
-  <div class="relative bg-gray-50 aspect-square flex items-center justify-center p-6 overflow-hidden">
-    <span class="absolute top-3 left-3 px-2.5 py-1 text-xs font-semibold bg-white/90 backdrop-blur rounded-full text-gray-700 border border-gray-200">
+<div
+  class="group flex flex-col overflow-hidden rounded-2xl border border-gray-200 bg-white transition-all duration-300 hover:shadow-lg"
+>
+  <div
+    class="relative flex aspect-square items-center justify-center overflow-hidden bg-gray-50 p-6"
+  >
+    <span
+      class="absolute left-3 top-3 rounded-full border border-gray-200 bg-white/90 px-2.5 py-1 text-xs font-semibold text-gray-700 backdrop-blur"
+    >
       DryFit Pro
     </span>
-    <img src="/img/camisetas/dryfit-titular.png" alt="Camiseta Titular" class="w-full h-full object-contain group-hover:scale-105 transition duration-300">
+    <img
+      src="/img/camisetas/dryfit-titular.png"
+      alt="Camiseta Titular"
+      class="h-full w-full object-contain transition duration-300 group-hover:scale-105"
+    />
   </div>
 
-  <div class="p-5 flex-1 flex flex-col justify-between">
+  <div class="flex flex-1 flex-col justify-between p-5">
     <div>
-      <h3 class="font-bold text-gray-900 text-base">Camiseta Titular Pro Dry-Fit</h3>
-      <p class="text-xs text-gray-500 mt-1">Corte deportivo sublimado full HD, cuello en V reforzado</p>
+      <h3 class="text-base font-bold text-gray-900">Camiseta Titular Pro Dry-Fit</h3>
+      <p class="mt-1 text-xs text-gray-500">
+        Corte deportivo sublimado full HD, cuello en V reforzado
+      </p>
     </div>
 
-    <div class="mt-4 pt-3 border-t border-gray-100 flex items-center justify-between">
+    <div class="mt-4 flex items-center justify-between border-t border-gray-100 pt-3">
       <div>
-        <span class="text-xs text-gray-400 block font-medium">Precio base</span>
+        <span class="block text-xs font-medium text-gray-400">Precio base</span>
         <span class="text-base font-extrabold text-indigo-600">$18.990 CLP</span>
       </div>
-      <a href="/editor?model=dryfit-titular" class="px-3.5 py-2 text-xs font-bold text-indigo-600 bg-indigo-50 hover:bg-indigo-600 hover:text-white rounded-xl transition">
+      <a
+        href="/editor?model=dryfit-titular"
+        class="rounded-xl bg-indigo-50 px-3.5 py-2 text-xs font-bold text-indigo-600 transition hover:bg-indigo-600 hover:text-white"
+      >
         Personalizar 3D →
       </a>
     </div>
@@ -82,27 +120,35 @@ Fecha de captura: 2026-11-28.
 ### C. Panel de capas y propiedades del editor (EditorPanel.html)
 
 ```html
-<aside class="w-80 bg-white border-l border-gray-200 flex flex-col h-full">
+<aside class="flex h-full w-80 flex-col border-l border-gray-200 bg-white">
   <!-- Pestañas de capa activa -->
-  <div class="p-4 border-b border-gray-200">
-    <h3 class="text-sm font-bold uppercase tracking-wider text-gray-500 mb-3">Capas del uniforme</h3>
+  <div class="border-b border-gray-200 p-4">
+    <h3 class="mb-3 text-sm font-bold uppercase tracking-wider text-gray-500">
+      Capas del uniforme
+    </h3>
     <div class="space-y-2">
-      <div class="flex items-center justify-between p-2.5 bg-indigo-50/70 border border-indigo-200 rounded-xl cursor-pointer">
+      <div
+        class="flex cursor-pointer items-center justify-between rounded-xl border border-indigo-200 bg-indigo-50/70 p-2.5"
+      >
         <div class="flex items-center gap-2.5">
-          <span class="w-2 h-2 rounded-full bg-indigo-600"></span>
+          <span class="h-2 w-2 rounded-full bg-indigo-600"></span>
           <span class="text-xs font-bold text-gray-900">Dorsal: 10 · VIDAL</span>
         </div>
-        <span class="text-xs text-indigo-600 font-semibold">Editar</span>
+        <span class="text-xs font-semibold text-indigo-600">Editar</span>
       </div>
-      <div class="flex items-center justify-between p-2.5 bg-white border border-gray-200 rounded-xl hover:bg-gray-50 cursor-pointer">
+      <div
+        class="flex cursor-pointer items-center justify-between rounded-xl border border-gray-200 bg-white p-2.5 hover:bg-gray-50"
+      >
         <div class="flex items-center gap-2.5">
-          <span class="w-2 h-2 rounded-full bg-gray-400"></span>
+          <span class="h-2 w-2 rounded-full bg-gray-400"></span>
           <span class="text-xs font-medium text-gray-700">Escudo Club (Pecho)</span>
         </div>
       </div>
-      <div class="flex items-center justify-between p-2.5 bg-white border border-gray-200 rounded-xl hover:bg-gray-50 cursor-pointer">
+      <div
+        class="flex cursor-pointer items-center justify-between rounded-xl border border-gray-200 bg-white p-2.5 hover:bg-gray-50"
+      >
         <div class="flex items-center gap-2.5">
-          <span class="w-2 h-2 rounded-full bg-gray-400"></span>
+          <span class="h-2 w-2 rounded-full bg-gray-400"></span>
           <span class="text-xs font-medium text-gray-700">Sponsor Frontal</span>
         </div>
       </div>
@@ -110,10 +156,12 @@ Fecha de captura: 2026-11-28.
   </div>
 
   <!-- Propiedades de personalización -->
-  <div class="p-4 space-y-4 flex-1 overflow-y-auto">
+  <div class="flex-1 space-y-4 overflow-y-auto p-4">
     <div>
-      <label class="block text-xs font-bold text-gray-700 mb-1.5">Tipografía deportiva</label>
-      <select class="w-full text-xs font-semibold border-gray-200 rounded-xl py-2 px-3 bg-gray-50 focus:ring-2 focus:ring-indigo-500">
+      <label class="mb-1.5 block text-xs font-bold text-gray-700">Tipografía deportiva</label>
+      <select
+        class="w-full rounded-xl border-gray-200 bg-gray-50 px-3 py-2 text-xs font-semibold focus:ring-2 focus:ring-indigo-500"
+      >
         <option>Oficial Fútbol 2025</option>
         <option>Bloque Deportivo Pro</option>
         <option>Clásica Calcio 90s</option>
@@ -121,21 +169,32 @@ Fecha de captura: 2026-11-28.
     </div>
 
     <div>
-      <label class="block text-xs font-bold text-gray-700 mb-1.5">Número & Nombre</label>
+      <label class="mb-1.5 block text-xs font-bold text-gray-700">Número & Nombre</label>
       <div class="grid grid-cols-3 gap-2">
-        <input type="text" value="10" maxlength="2" class="text-center font-bold text-sm border-gray-200 rounded-xl py-2 bg-gray-50" />
-        <input type="text" value="VIDAL" class="col-span-2 uppercase font-bold text-sm border-gray-200 rounded-xl py-2 px-3 bg-gray-50" />
+        <input
+          type="text"
+          value="10"
+          maxlength="2"
+          class="rounded-xl border-gray-200 bg-gray-50 py-2 text-center text-sm font-bold"
+        />
+        <input
+          type="text"
+          value="VIDAL"
+          class="col-span-2 rounded-xl border-gray-200 bg-gray-50 px-3 py-2 text-sm font-bold uppercase"
+        />
       </div>
     </div>
 
     <div>
-      <label class="block text-xs font-bold text-gray-700 mb-1.5">Color del dorsal</label>
+      <label class="mb-1.5 block text-xs font-bold text-gray-700">Color del dorsal</label>
       <div class="flex items-center gap-2">
-        <button class="w-7 h-7 rounded-full bg-white border-2 border-indigo-600 shadow-sm ring-2 ring-indigo-200"></button>
-        <button class="w-7 h-7 rounded-full bg-black border border-gray-200"></button>
-        <button class="w-7 h-7 rounded-full bg-yellow-400 border border-gray-200"></button>
-        <button class="w-7 h-7 rounded-full bg-red-600 border border-gray-200"></button>
-        <button class="w-7 h-7 rounded-full bg-indigo-600 border border-gray-200"></button>
+        <button
+          class="h-7 w-7 rounded-full border-2 border-indigo-600 bg-white shadow-sm ring-2 ring-indigo-200"
+        ></button>
+        <button class="h-7 w-7 rounded-full border border-gray-200 bg-black"></button>
+        <button class="h-7 w-7 rounded-full border border-gray-200 bg-yellow-400"></button>
+        <button class="h-7 w-7 rounded-full border border-gray-200 bg-red-600"></button>
+        <button class="h-7 w-7 rounded-full border border-gray-200 bg-indigo-600"></button>
       </div>
     </div>
   </div>
@@ -147,7 +206,7 @@ Fecha de captura: 2026-11-28.
 Script entregado por Stitch: torso, mangas y cuello procedurales, dorsal interactivo por arrastre.
 
 ```js
-import * as THREE from 'three';
+import * as THREE from "three";
 
 export function initShirtScene(containerId) {
   const container = document.getElementById(containerId);
@@ -179,12 +238,12 @@ export function initShirtScene(containerId) {
   const fabricMat = new THREE.MeshPhongMaterial({
     color: 0xffffff,
     shininess: 16,
-    specular: 0x222222
+    specular: 0x222222,
   });
 
   const accentMat = new THREE.MeshPhongMaterial({
     color: 0x4f46e5,
-    shininess: 25
+    shininess: 25,
   });
 
   // 1. Torso
@@ -216,7 +275,7 @@ export function initShirtScene(containerId) {
   // 4. Parche de Escudo / Sponsor Pecho
   const badgeGeo = new THREE.BoxGeometry(0.38, 0.38, 0.02);
   const badge = new THREE.Mesh(badgeGeo, accentMat);
-  badge.position.set(0.32, 0.35, 0.40);
+  badge.position.set(0.32, 0.35, 0.4);
   shirtGroup.add(badge);
 
   scene.add(shirtGroup);
@@ -226,12 +285,14 @@ export function initShirtScene(containerId) {
   let prevX = 0;
   let targetRotY = 0.25;
 
-  container.addEventListener('pointerdown', (e) => {
+  container.addEventListener("pointerdown", (e) => {
     isDragging = true;
     prevX = e.clientX;
   });
-  window.addEventListener('pointerup', () => { isDragging = false; });
-  window.addEventListener('pointermove', (e) => {
+  window.addEventListener("pointerup", () => {
+    isDragging = false;
+  });
+  window.addEventListener("pointermove", (e) => {
     if (!isDragging) return;
     const dx = e.clientX - prevX;
     prevX = e.clientX;
@@ -252,17 +313,18 @@ export function initShirtScene(containerId) {
 
 ## 4. Decisiones del usuario sobre el diseño de Stitch
 
-| Tema | Stitch | Decisión | Pendiente |
-|---|---|---|---|
-| Nombre del producto | "CreateShirt" | **CreateShirt** reemplaza a ShirtStudio (T05 a rehacer: .cl, INAPI, redes) | Verificación en curso y registro de dominio manual |
-| Tipografía | Plus Jakarta Sans | **Inter** (T05, OFL verificada) | Ninguno |
-| Color de texto principal | #111827 | Ambos cumplen AA; unificar en un token al implementar T08 | Elegir un valor en T08 |
-| Modelo 3D | Geometría procedural | **GLB real** de camiseta cuello redondo (T04) | La procedural queda solo como placeholder si hace falta |
-| Motor 3D | Three.js vanilla | Sigue el plan de T09: React Three Fiber + Drei + useGLTF | Confirmar al hacer T09 |
-| Cuello | En V ("DryFit Pro") | **Cuello redondo** (T04) | Cambiar el texto del producto de ejemplo |
-| Contenido de ejemplo | Dorsal "10 · VIDAL", escudo, sponsor | Solo ejemplo visual | Ninguno |
+| Tema                     | Stitch                               | Decisión                                                                   | Pendiente                                               |
+| ------------------------ | ------------------------------------ | -------------------------------------------------------------------------- | ------------------------------------------------------- |
+| Nombre del producto      | "CreateShirt"                        | **CreateShirt** reemplaza a ShirtStudio (T05 a rehacer: .cl, INAPI, redes) | Verificación en curso y registro de dominio manual      |
+| Tipografía               | Plus Jakarta Sans                    | **Inter** (T05, OFL verificada)                                            | Ninguno                                                 |
+| Color de texto principal | #111827                              | Ambos cumplen AA; unificar en un token al implementar T08                  | Elegir un valor en T08                                  |
+| Modelo 3D                | Geometría procedural                 | **GLB real** de camiseta cuello redondo (T04)                              | La procedural queda solo como placeholder si hace falta |
+| Motor 3D                 | Three.js vanilla                     | Sigue el plan de T09: React Three Fiber + Drei + useGLTF                   | Confirmar al hacer T09                                  |
+| Cuello                   | En V ("DryFit Pro")                  | **Cuello redondo** (T04)                                                   | Cambiar el texto del producto de ejemplo                |
+| Contenido de ejemplo     | Dorsal "10 · VIDAL", escudo, sponsor | Solo ejemplo visual                                                        | Ninguno                                                 |
 
 Notas:
+
 - Las clases de Tailwind usadas (`bg-indigo-600`, `text-gray-900`, etc.) son las de Tailwind por defecto; no siguen los tokens de T05 hasta que se mapeen en T08.
 - El botón "Iniciar sesión" y la navegación (Catálogo, Editor 3D, Mis diseños) cubren los mapas de pantalla de T06.
 - Esta referencia no reemplaza los wireframes de T06: solo muestra la dirección visual propuesta.

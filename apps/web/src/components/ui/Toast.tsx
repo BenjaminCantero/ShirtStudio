@@ -62,7 +62,7 @@ export function Toast({ type, message, duration = 4000, onClose }: ToastProps) {
 
   return (
     <div
-      className={`flex min-w-[300px] max-w-md items-center gap-3 rounded-lg border-outline-variant border border-l-4 p-4 shadow-2xl transition-all duration-200 ${
+      className={`border-outline-variant flex min-w-[300px] max-w-md items-center gap-3 rounded-lg border border-l-4 p-4 shadow-2xl transition-all duration-200 ${
         exiting ? "translate-x-4 opacity-0" : ""
       } ${config.border} ${config.bg}`}
       role="status"

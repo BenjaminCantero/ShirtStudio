@@ -120,7 +120,10 @@ function Editor({ plantilla }: { plantilla: Plantilla }) {
     try {
       const blob = canvas
         ? await new Promise<Blob>((ok, ko) =>
-            canvas.toBlob((b) => (b ? ok(b) : ko(new Error("No se pudo crear el PNG"))), "image/png"),
+            canvas.toBlob(
+              (b) => (b ? ok(b) : ko(new Error("No se pudo crear el PNG"))),
+              "image/png",
+            ),
           )
         : await svgAPng(svg!);
       const a = document.createElement("a");
@@ -146,7 +149,14 @@ function Editor({ plantilla }: { plantilla: Plantilla }) {
   const loginHref = `/iniciar-sesion?next=${encodeURIComponent(`/editor?model=${plantilla.slug}`)}`;
 
   const controles = (
-    <ControlsPanel editor={editor} plantilla={plantilla} logos={logos} onLogo={onLogo} tab={tab} onTab={setTab} />
+    <ControlsPanel
+      editor={editor}
+      plantilla={plantilla}
+      logos={logos}
+      onLogo={onLogo}
+      tab={tab}
+      onTab={setTab}
+    />
   );
   const inspector = (
     <InspectorPanel

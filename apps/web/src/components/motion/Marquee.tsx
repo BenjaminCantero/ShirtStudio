@@ -8,10 +8,7 @@ export interface MarqueeProps {
 /** Cinta infinita CSS. Se pausa en hover y con prefers-reduced-motion. */
 export function Marquee({ items, className, label }: MarqueeProps) {
   const row = (hidden: boolean) => (
-    <ul
-      className="flex shrink-0 items-center gap-8 pr-8"
-      aria-hidden={hidden || undefined}
-    >
+    <ul className="flex shrink-0 items-center gap-8 pr-8" aria-hidden={hidden || undefined}>
       {items.map((t) => (
         <li key={t} className="flex items-center gap-8 whitespace-nowrap">
           <span>{t}</span>

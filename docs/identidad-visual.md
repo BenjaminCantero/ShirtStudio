@@ -6,14 +6,14 @@ Estado: nombre decidido por el usuario: **CreateShirt** (reemplaza a ShirtStudio
 
 Verificación .cl: consulta directa al whois de NIC Chile (whois.nic.cl:43), resultado "no entries found" = libre en esa fecha. Redes: no se pudo verificar (Instagram/TikTok/X bloquean acceso automatizado y responden 200/302 para cualquier handle); solo búsqueda web, que no es prueba. INAPI: solo búsqueda web de conflictos obvios; la búsqueda fonética oficial es manual.
 
-| Nombre | Significado | .cl | INAPI (conflicto obvio en web) | Redes | Notas |
-|---|---|---|---|---|---|
-| **Polerio** | "polera" (camiseta en Chile) + sufijo -io; palabra inventada | Libre (polerio.cl sin registro) | Sin conflicto en búsqueda web. Inventado = distintividad alta. Clase 25/35/42: MANUAL | MANUAL (sin resultados en web; handle no confirmado) | Muy chileno; "polera" no se entiende en otros países (playera/remera/camiseta). |
-| **Estampio** | "estampar" + -io; inventado | Libre | Sin conflicto en búsqueda web. Clases 25/35/40/42: MANUAL | MANUAL | Neutro en LatAm. Algo difícil de decir. |
-| **Estamparía** | Taller de estampado | Libre (estamparia.cl sin acento) | RIESGO: palabra descriptiva/genérica del rubro, difícil de registrar en clase 40/25 | MANUAL; probable saturación (genérico) | Débil como marca. |
-| **Polerea** | Juego con "polerear/polera" | Libre | Sin conflicto en búsqueda web; MANUAL | MANUAL | Puede leerse como verbo; menos limpio. |
-| ShirtStudio (HISTÓRICO, nombre de trabajo reemplazado por CreateShirt) | Estudio de camisetas | Libre (shirtstudio.cl) | RIESGO: nombre inglés descriptivo; existe tshirtstudio.com (T-Shirt Studio, competidor directo, nombre casi idéntico) | MANUAL | Ya no es el nombre del producto. |
-| **CreateShirt** (DECIDIDO) | "create" + "shirt": crear camiseta (inglés) | Libre (createshirt.cl, whois 2026-11-28). También libres: create-shirt.cl, crearshirt.cl | RIESGO MEDIO-ALTO de registro: término inglés descriptivo del servicio (clases 25/35/40/42/9). Sin conflicto obvio en web. Ver sección 2 | MANUAL (búsqueda web sin resultados para @createshirt; no concluyente) | Sin sitio ni marca idéntica encontrada en web, no concluyente. |
+| Nombre                                                                 | Significado                                                  | .cl                                                                                      | INAPI (conflicto obvio en web)                                                                                                           | Redes                                                                  | Notas                                                                           |
+| ---------------------------------------------------------------------- | ------------------------------------------------------------ | ---------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------- | ------------------------------------------------------------------------------- |
+| **Polerio**                                                            | "polera" (camiseta en Chile) + sufijo -io; palabra inventada | Libre (polerio.cl sin registro)                                                          | Sin conflicto en búsqueda web. Inventado = distintividad alta. Clase 25/35/42: MANUAL                                                    | MANUAL (sin resultados en web; handle no confirmado)                   | Muy chileno; "polera" no se entiende en otros países (playera/remera/camiseta). |
+| **Estampio**                                                           | "estampar" + -io; inventado                                  | Libre                                                                                    | Sin conflicto en búsqueda web. Clases 25/35/40/42: MANUAL                                                                                | MANUAL                                                                 | Neutro en LatAm. Algo difícil de decir.                                         |
+| **Estamparía**                                                         | Taller de estampado                                          | Libre (estamparia.cl sin acento)                                                         | RIESGO: palabra descriptiva/genérica del rubro, difícil de registrar en clase 40/25                                                      | MANUAL; probable saturación (genérico)                                 | Débil como marca.                                                               |
+| **Polerea**                                                            | Juego con "polerear/polera"                                  | Libre                                                                                    | Sin conflicto en búsqueda web; MANUAL                                                                                                    | MANUAL                                                                 | Puede leerse como verbo; menos limpio.                                          |
+| ShirtStudio (HISTÓRICO, nombre de trabajo reemplazado por CreateShirt) | Estudio de camisetas                                         | Libre (shirtstudio.cl)                                                                   | RIESGO: nombre inglés descriptivo; existe tshirtstudio.com (T-Shirt Studio, competidor directo, nombre casi idéntico)                    | MANUAL                                                                 | Ya no es el nombre del producto.                                                |
+| **CreateShirt** (DECIDIDO)                                             | "create" + "shirt": crear camiseta (inglés)                  | Libre (createshirt.cl, whois 2026-11-28). También libres: create-shirt.cl, crearshirt.cl | RIESGO MEDIO-ALTO de registro: término inglés descriptivo del servicio (clases 25/35/40/42/9). Sin conflicto obvio en web. Ver sección 2 | MANUAL (búsqueda web sin resultados para @createshirt; no concluyente) | Sin sitio ni marca idéntica encontrada en web, no concluyente.                  |
 
 Descartados por .cl tomado (whois): estampa.cl, trazo.cl, hilvan.cl (registrantes de diseño/comercio), estampalab.cl, polerazo.cl, hilvana.cl, hilado.cl (registrados en 2026). "Estampa" además tiene "Estampa Manía" vendiendo poleras en Paris.cl.
 
@@ -64,33 +64,33 @@ Pasos: búsqueda INAPI manual → comprobar handles → registrar createshirt.cl
 
 ### Contrastes del acento
 
-| Combinación | Ratio | AA texto normal (4.5) |
-|---|---|---|
-| texto blanco sobre accent-600 | 6.29 | Pasa |
-| texto blanco sobre accent-700 | 7.90 | Pasa |
-| accent-600 como texto sobre blanco | 6.29 | Pasa |
-| accent-600 como texto sobre neutral-50 | 5.92 | Pasa |
-| texto negro (#000) sobre accent-600 | 3.34 | **Falla** (solo texto grande/UI) |
-| texto negro sobre accent-700 | 2.66 | **Falla** |
-| accent-700 sobre accent-100 | 6.41 | Pasa |
-| neutral-900 sobre accent-100 | 14.37 | Pasa |
-| accent-400 sobre neutral-900 (oscuro) | 5.93 | Pasa |
-| accent-400 sobre neutral-950 (oscuro) | 6.63 | Pasa |
+| Combinación                            | Ratio | AA texto normal (4.5)            |
+| -------------------------------------- | ----- | -------------------------------- |
+| texto blanco sobre accent-600          | 6.29  | Pasa                             |
+| texto blanco sobre accent-700          | 7.90  | Pasa                             |
+| accent-600 como texto sobre blanco     | 6.29  | Pasa                             |
+| accent-600 como texto sobre neutral-50 | 5.92  | Pasa                             |
+| texto negro (#000) sobre accent-600    | 3.34  | **Falla** (solo texto grande/UI) |
+| texto negro sobre accent-700           | 2.66  | **Falla**                        |
+| accent-700 sobre accent-100            | 6.41  | Pasa                             |
+| neutral-900 sobre accent-100           | 14.37 | Pasa                             |
+| accent-400 sobre neutral-900 (oscuro)  | 5.93  | Pasa                             |
+| accent-400 sobre neutral-950 (oscuro)  | 6.63  | Pasa                             |
 
 Regla: sobre el acento, texto siempre blanco (nunca negro) en modo claro. En oscuro, fondo accent-400 con texto neutral-950 o acento como texto sobre neutral-900.
 
 ### Contrastes de neutros
 
-| Token | Uso | sobre blanco | sobre neutral-50 | AA |
-|---|---|---|---|---|
-| neutral-950 | texto fuerte, títulos | 19.79 | 18.65 | Pasa |
-| neutral-900 | texto principal | 17.70 | 16.68 | Pasa |
-| neutral-700 | texto secundario | 10.43 | 9.83 | Pasa |
-| neutral-600 | texto terciario, etiquetas | 7.72 | 7.27 | Pasa |
-| neutral-500 | placeholder, ayuda (mínimo para texto) | 5.26 | 4.96 | Pasa |
-| neutral-400 | solo iconos/bordes decorativos | 2.79 | 2.62 | **No usar como texto** |
-| neutral-300 | bordes de inputs | 1.61 | 1.52 | Solo decorativo (bordes de inputs necesitan 3:1: usar neutral-500 si el borde es el único indicador) |
-| neutral-200/100 | divisores, superficies | 1.29 / 1.14 | — | Solo fondo |
+| Token           | Uso                                    | sobre blanco | sobre neutral-50 | AA                                                                                                   |
+| --------------- | -------------------------------------- | ------------ | ---------------- | ---------------------------------------------------------------------------------------------------- |
+| neutral-950     | texto fuerte, títulos                  | 19.79        | 18.65            | Pasa                                                                                                 |
+| neutral-900     | texto principal                        | 17.70        | 16.68            | Pasa                                                                                                 |
+| neutral-700     | texto secundario                       | 10.43        | 9.83             | Pasa                                                                                                 |
+| neutral-600     | texto terciario, etiquetas             | 7.72         | 7.27             | Pasa                                                                                                 |
+| neutral-500     | placeholder, ayuda (mínimo para texto) | 5.26         | 4.96             | Pasa                                                                                                 |
+| neutral-400     | solo iconos/bordes decorativos         | 2.79         | 2.62             | **No usar como texto**                                                                               |
+| neutral-300     | bordes de inputs                       | 1.61         | 1.52             | Solo decorativo (bordes de inputs necesitan 3:1: usar neutral-500 si el borde es el único indicador) |
+| neutral-200/100 | divisores, superficies                 | 1.29 / 1.14  | —                | Solo fondo                                                                                           |
 
 Oscuro: neutral-900 fondo; neutral-50 texto (16.68). neutral-400 sobre neutral-900 = 6.36 (pasa para texto secundario en oscuro). neutral-500 sobre neutral-900 = 3.36 (no para texto).
 
@@ -106,22 +106,23 @@ Fondos: app claro neutral-0 / paneles neutral-50; app oscuro neutral-950 / panel
 - Carga: en Next.js usar `next/font/google` (autoaloja, sin petición a Google en runtime) con `subsets: ['latin']` (latin cubre ñ y acentos del español) y `display: 'swap'`. Fallback: `system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif`.
 
 ### Pesos usados (3)
+
 - 400 cuerpo
 - 500 etiquetas, botones, navegación
 - 600 títulos y wordmark
 
 ### Escala (base 16 px, ratio ~1.25, rem)
 
-| Token | Tamaño | Interlineado | Uso |
-|---|---|---|---|
-| text-xs | 12 px / 0.75rem | 16 px | metadatos (mínimo; evitar en móvil para acciones) |
-| text-sm | 14 px / 0.875rem | 20 px | etiquetas, ayuda, tablas |
-| text-base | 16 px / 1rem | 24 px | cuerpo, inputs (16 px evita zoom automático en iOS) |
-| text-lg | 18 px / 1.125rem | 28 px | lead |
-| text-xl | 20 px / 1.25rem | 28 px | títulos de tarjeta |
-| text-2xl | 24 px / 1.5rem | 32 px | título de sección |
-| text-3xl | 30 px / 1.875rem | 36 px | título de página |
-| text-4xl | 36 px / 2.25rem | 40 px | hero (móvil 30 px) |
+| Token     | Tamaño           | Interlineado | Uso                                                 |
+| --------- | ---------------- | ------------ | --------------------------------------------------- |
+| text-xs   | 12 px / 0.75rem  | 16 px        | metadatos (mínimo; evitar en móvil para acciones)   |
+| text-sm   | 14 px / 0.875rem | 20 px        | etiquetas, ayuda, tablas                            |
+| text-base | 16 px / 1rem     | 24 px        | cuerpo, inputs (16 px evita zoom automático en iOS) |
+| text-lg   | 18 px / 1.125rem | 28 px        | lead                                                |
+| text-xl   | 20 px / 1.25rem  | 28 px        | títulos de tarjeta                                  |
+| text-2xl  | 24 px / 1.5rem   | 32 px        | título de sección                                   |
+| text-3xl  | 30 px / 1.875rem | 36 px        | título de página                                    |
+| text-4xl  | 36 px / 2.25rem  | 40 px        | hero (móvil 30 px)                                  |
 
 Tracking: -0.01em en ≥ 24 px; 0 en el resto.
 
@@ -130,6 +131,7 @@ Tracking: -0.01em en ≥ 24 px; 0 en el resto.
 Concepto: "createshirt" en minúscula con Inter 600 y un punto final en color acento ("createshirt."). Nombre largo (11 letras): no partir en dos líneas en la navbar. Sin icono. El punto remite a "punto de costura/estampa" y sirve de favicon.
 
 Especificación exacta:
+
 - Fuente: Inter SemiBold (600), tracking -0.02em.
 - Texto en minúscula: `{nombre}` seguido de `.`
 - Color texto: neutral-950 (claro) / neutral-50 (oscuro). Punto: accent-600 (claro) / accent-400 (oscuro).
@@ -149,16 +151,16 @@ SVG de referencia ("createshirt"; usa `<text>` y requiere Inter instalada; el di
 
 ## 6. Verificado vs. manual
 
-| Item | Estado | Detalle |
-|---|---|---|
-| Disponibilidad .cl (whois NIC Chile) | **Verificado** (2026-11-28) | **createshirt.cl libre** (también create-shirt.cl, crearshirt.cl). Otros candidatos libres: polerio.cl, estampio.cl, estamparia.cl, polerea.cl, shirtstudio.cl, poleralab.cl, polerastudio.cl. Tomados: estampa, trazo, hilvan, estampalab, polerazo, hilvana, hilado. |
-| Registrar el dominio | **Manual** | Disponible hoy no garantiza que lo esté mañana; registrar en nic.cl. |
-| Otros TLD (.com, app) | **Manual** | createshirt.com/.app: búsqueda web sin resultados, no concluyente. |
-| INAPI | **Manual** | Solo búsqueda web, sin conflictos obvios para CreateShirt (riesgo de distintividad medio-alto, ver sección 2) ni para Polerio/Estampio/Polerea. Falta búsqueda fonética oficial en inapi.cl (clases 25, 35, 40, 42, 9) y evaluar el registro. |
-| Redes (Instagram, TikTok, X, Facebook, YouTube) | **Manual** | No verificable por herramientas (bloqueo anti-bot). Comprobar `@nombre` a mano en cada red. |
-| Licencia de Inter | **Verificado** | OFL 1.1 (google/fonts). |
-| Contrastes WCAG | **Verificado** | Calculados con script. |
-| Cobertura de ñ y acentos | **Verificado por metadatos** (latin/latin-ext); probar render real en la UI | |
+| Item                                            | Estado                                                                      | Detalle                                                                                                                                                                                                                                                                |
+| ----------------------------------------------- | --------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Disponibilidad .cl (whois NIC Chile)            | **Verificado** (2026-11-28)                                                 | **createshirt.cl libre** (también create-shirt.cl, crearshirt.cl). Otros candidatos libres: polerio.cl, estampio.cl, estamparia.cl, polerea.cl, shirtstudio.cl, poleralab.cl, polerastudio.cl. Tomados: estampa, trazo, hilvan, estampalab, polerazo, hilvana, hilado. |
+| Registrar el dominio                            | **Manual**                                                                  | Disponible hoy no garantiza que lo esté mañana; registrar en nic.cl.                                                                                                                                                                                                   |
+| Otros TLD (.com, app)                           | **Manual**                                                                  | createshirt.com/.app: búsqueda web sin resultados, no concluyente.                                                                                                                                                                                                     |
+| INAPI                                           | **Manual**                                                                  | Solo búsqueda web, sin conflictos obvios para CreateShirt (riesgo de distintividad medio-alto, ver sección 2) ni para Polerio/Estampio/Polerea. Falta búsqueda fonética oficial en inapi.cl (clases 25, 35, 40, 42, 9) y evaluar el registro.                          |
+| Redes (Instagram, TikTok, X, Facebook, YouTube) | **Manual**                                                                  | No verificable por herramientas (bloqueo anti-bot). Comprobar `@nombre` a mano en cada red.                                                                                                                                                                            |
+| Licencia de Inter                               | **Verificado**                                                              | OFL 1.1 (google/fonts).                                                                                                                                                                                                                                                |
+| Contrastes WCAG                                 | **Verificado**                                                              | Calculados con script.                                                                                                                                                                                                                                                 |
+| Cobertura de ñ y acentos                        | **Verificado por metadatos** (latin/latin-ext); probar render real en la UI |                                                                                                                                                                                                                                                                        |
 
 ## 7. Notas para implementación (ui-engineer)
 

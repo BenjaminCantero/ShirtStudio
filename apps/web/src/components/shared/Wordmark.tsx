@@ -13,7 +13,7 @@ export function Wordmark({ className, "aria-label": ariaLabel, mark = true }: Wo
     >
       {mark && (
         <span
-          className="from-primary to-tertiary text-on-primary flex h-8 w-8 items-center justify-center rounded-lg bg-linear-to-br shadow-[0_0_14px_rgba(167,139,250,0.35)] transition-transform duration-300 group-hover:-rotate-6 group-hover:scale-105"
+          className="from-primary to-tertiary text-on-primary bg-linear-to-br flex h-8 w-8 items-center justify-center rounded-lg shadow-[0_0_14px_rgba(167,139,250,0.35)] transition-transform duration-300 group-hover:-rotate-6 group-hover:scale-105"
           aria-hidden="true"
         >
           <svg viewBox="0 0 24 24" className="h-5 w-5" fill="currentColor">

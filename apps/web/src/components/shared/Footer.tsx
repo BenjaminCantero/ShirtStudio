@@ -39,16 +39,23 @@ export function Footer() {
   return (
     <footer className="border-outline-variant bg-surface-lowest relative overflow-hidden border-t">
       <Orb tone="primary" className="-bottom-40 left-1/3 h-72 w-96" />
-      <div className="relative mx-auto grid max-w-7xl gap-10 px-4 pt-14 pb-10 sm:px-6 md:grid-cols-[1.4fr_2fr] lg:px-8">
+      <div className="relative mx-auto grid max-w-7xl gap-10 px-4 pb-10 pt-14 sm:px-6 md:grid-cols-[1.4fr_2fr] lg:px-8">
         <div className="max-w-xs">
-          <Link href="/" className="group inline-block rounded-md" aria-label="CreateShirt, ir al inicio">
+          <Link
+            href="/"
+            className="group inline-block rounded-md"
+            aria-label="CreateShirt, ir al inicio"
+          >
             <Wordmark />
           </Link>
           <p className="text-on-surface-variant mt-4 text-sm">
             Diseña tu camiseta y tu short de fútbol, guárdalos y expórtalos.
           </p>
           <p className="border-outline-variant bg-surface-high mt-5 inline-flex items-center gap-2 rounded-full border px-3 py-1.5 font-mono text-[11px] tracking-[0.08em]">
-            <span className="bg-tertiary h-1.5 w-1.5 animate-pulse rounded-full" aria-hidden="true" />
+            <span
+              className="bg-tertiary h-1.5 w-1.5 animate-pulse rounded-full"
+              aria-hidden="true"
+            />
             <span className="text-tertiary">Editor disponible</span>
           </p>
         </div>
@@ -77,7 +84,7 @@ export function Footer() {
       </div>
       <div
         aria-hidden="true"
-        className="text-outline-variant/60 pointer-events-none relative -mb-[0.2em] select-none text-center text-[clamp(3rem,15.5vw,13rem)] leading-none font-black tracking-tighter uppercase [mask-image:linear-gradient(#000_20%,transparent_95%)]"
+        className="text-outline-variant/60 pointer-events-none relative -mb-[0.2em] select-none text-center text-[clamp(3rem,15.5vw,13rem)] font-black uppercase leading-none tracking-tighter [mask-image:linear-gradient(#000_20%,transparent_95%)]"
       >
         CreateShirt
       </div>

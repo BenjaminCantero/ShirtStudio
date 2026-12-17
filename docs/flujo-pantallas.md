@@ -19,17 +19,17 @@ Decisiones del usuario aplicadas: GLB real de camiseta cuello redondo, Inter, cu
 Estado de implementación observado: `apps/web` solo tiene el esqueleto T01; no hay rutas de producto.
 Todo lo de abajo es propuesta.
 
-| # | Pantalla | Ruta | Acceso | Wireframe |
-|---|---|---|---|---|
-| P0 | Inicio | `/` | público | redirige a `/catalogo` (propuesta, sin landing en MVP) |
-| P1 | Catálogo | `/catalogo` | público | 3.1 |
-| P2 | Editor 3D | `/editor?model=<slug>` (diseño nuevo) y `/editor/<designId>` (diseño guardado) | público para editar; guardar exige sesión | 3.2 (solo estructura; detalle en T07) |
-| P3 | Mis diseños | `/mis-disenos` | requiere sesión | 3.3 |
-| P4 | Cuenta | `/cuenta` | requiere sesión | 3.4 |
-| P5 | Iniciar sesión | `/iniciar-sesion` (`?next=<ruta>`) | público | 3.5 |
-| P6 | Registro | `/registro` (`?next=<ruta>`) | público | 3.5 |
-| P7 | Recuperar contraseña | `/recuperar` | público | 3.5 |
-| P8 | 404 / error | `/404`, error boundary | cualquiera | texto |
+| #   | Pantalla             | Ruta                                                                           | Acceso                                    | Wireframe                                              |
+| --- | -------------------- | ------------------------------------------------------------------------------ | ----------------------------------------- | ------------------------------------------------------ |
+| P0  | Inicio               | `/`                                                                            | público                                   | redirige a `/catalogo` (propuesta, sin landing en MVP) |
+| P1  | Catálogo             | `/catalogo`                                                                    | público                                   | 3.1                                                    |
+| P2  | Editor 3D            | `/editor?model=<slug>` (diseño nuevo) y `/editor/<designId>` (diseño guardado) | público para editar; guardar exige sesión | 3.2 (solo estructura; detalle en T07)                  |
+| P3  | Mis diseños          | `/mis-disenos`                                                                 | requiere sesión                           | 3.3                                                    |
+| P4  | Cuenta               | `/cuenta`                                                                      | requiere sesión                           | 3.4                                                    |
+| P5  | Iniciar sesión       | `/iniciar-sesion` (`?next=<ruta>`)                                             | público                                   | 3.5                                                    |
+| P6  | Registro             | `/registro` (`?next=<ruta>`)                                                   | público                                   | 3.5                                                    |
+| P7  | Recuperar contraseña | `/recuperar`                                                                   | público                                   | 3.5                                                    |
+| P8  | 404 / error          | `/404`, error boundary                                                         | cualquiera                                | texto                                                  |
 
 Árbol:
 
@@ -78,18 +78,18 @@ Entrada --> /catalogo --"Personalizar 3D"--> /editor?model=x
 
 Observados = sacados de la referencia Stitch o del mapa. Marcados (A) los que dependen de un supuesto.
 
-| ID | Prio | Issue | Fix mínimo |
-|---|---|---|---|
-| I-01 | Alta | Navbar de Stitch pone "Editor 3D" como pestaña principal, pero el editor necesita modelo. Entrar sin modelo = pantalla rota o vacía. | `/editor` sin contexto: si hay borrador local o último diseño, abrirlo; si no, redirigir a `/catalogo` con aviso "Elige un modelo para empezar". |
-| I-02 | Alta | (A) Guardar exige sesión pero el usuario ya invirtió trabajo en el editor. Login a mitad pierde el diseño. | Conservar borrador local antes de ir a login y restaurarlo al volver (`next`). Mostrar el motivo: "Inicia sesión para guardar". |
-| I-03 | Alta | Stitch no muestra estado de guardado ni errores (no hay feedback de red, sin conexión, fallo de guardado). | Estado de guardado visible en editor (T07); fallo = mensaje persistente + reintentar sin perder cambios. |
-| I-04 | Alta | Catálogo sin estados vacío/error/carga definidos. GLB pesado: la tarjeta usa imagen estática, correcto; el GLB solo carga en el editor. | Skeletons en la grilla; error con "Reintentar"; vacío con mensaje. En editor: progreso de carga del GLB y fallback si WebGL falla. |
-| I-05 | Media | Tarjeta de Stitch: "cuello en V", precio CLP. Contradice decisión (cuello redondo). El precio implica compra, no confirmado en spec. | Texto "cuello redondo". Precio: pendiente de spec (Q-11). |
-| I-06 | Media | Etiquetas pequeñas: `text-xs` en acciones críticas ("Personalizar 3D", "Editar"). Mínimo táctil y legibilidad en móvil. | Botones >= 44 px de alto, texto >= 14 px (identidad: text-sm mínimo para acciones). |
-| I-07 | Media | Panel de capas de Stitch mezcla lista de capas y propiedades sin vínculo claro con la capa activa. | Estructura: lista de capas arriba, propiedades de la capa seleccionada abajo (T07). |
-| I-08 | Media | "Mis diseños" sin vacío ni confirmación de borrado definidos. | Vacío con CTA a catálogo; borrar con confirmación o deshacer. |
-| I-09 | Baja | Dos tokens para texto principal (#111827 vs neutral-900). | Resuelto en T08, no afecta flujo. |
-| I-10 | Baja | "Finalizar" aparece en el requisito del editor pero no tiene destino definido. | Ver Q-10. Mientras: botón existe, destino = pendiente. |
+| ID   | Prio  | Issue                                                                                                                                   | Fix mínimo                                                                                                                                       |
+| ---- | ----- | --------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| I-01 | Alta  | Navbar de Stitch pone "Editor 3D" como pestaña principal, pero el editor necesita modelo. Entrar sin modelo = pantalla rota o vacía.    | `/editor` sin contexto: si hay borrador local o último diseño, abrirlo; si no, redirigir a `/catalogo` con aviso "Elige un modelo para empezar". |
+| I-02 | Alta  | (A) Guardar exige sesión pero el usuario ya invirtió trabajo en el editor. Login a mitad pierde el diseño.                              | Conservar borrador local antes de ir a login y restaurarlo al volver (`next`). Mostrar el motivo: "Inicia sesión para guardar".                  |
+| I-03 | Alta  | Stitch no muestra estado de guardado ni errores (no hay feedback de red, sin conexión, fallo de guardado).                              | Estado de guardado visible en editor (T07); fallo = mensaje persistente + reintentar sin perder cambios.                                         |
+| I-04 | Alta  | Catálogo sin estados vacío/error/carga definidos. GLB pesado: la tarjeta usa imagen estática, correcto; el GLB solo carga en el editor. | Skeletons en la grilla; error con "Reintentar"; vacío con mensaje. En editor: progreso de carga del GLB y fallback si WebGL falla.               |
+| I-05 | Media | Tarjeta de Stitch: "cuello en V", precio CLP. Contradice decisión (cuello redondo). El precio implica compra, no confirmado en spec.    | Texto "cuello redondo". Precio: pendiente de spec (Q-11).                                                                                        |
+| I-06 | Media | Etiquetas pequeñas: `text-xs` en acciones críticas ("Personalizar 3D", "Editar"). Mínimo táctil y legibilidad en móvil.                 | Botones >= 44 px de alto, texto >= 14 px (identidad: text-sm mínimo para acciones).                                                              |
+| I-07 | Media | Panel de capas de Stitch mezcla lista de capas y propiedades sin vínculo claro con la capa activa.                                      | Estructura: lista de capas arriba, propiedades de la capa seleccionada abajo (T07).                                                              |
+| I-08 | Media | "Mis diseños" sin vacío ni confirmación de borrado definidos.                                                                           | Vacío con CTA a catálogo; borrar con confirmación o deshacer.                                                                                    |
+| I-09 | Baja  | Dos tokens para texto principal (#111827 vs neutral-900).                                                                               | Resuelto en T08, no afecta flujo.                                                                                                                |
+| I-10 | Baja  | "Finalizar" aparece en el requisito del editor pero no tiene destino definido.                                                          | Ver Q-10. Mientras: botón existe, destino = pendiente.                                                                                           |
 
 ---
 
@@ -217,6 +217,7 @@ Recuperar: (Correo) [Enviar enlace]  -> confirmación neutra (no revela si exist
 Cada CU es inferido. Estado: **VALIDADO SOBRE MAPA** = el recorrido es alcanzable en el mapa propuesto, con pasos y pantallas definidos; **PENDIENTE DE SPEC** = el alcance real depende de la spec 5.1. En todos los casos la validación solo prueba coherencia del mapa, no cumplimiento de la spec oficial. Por eso ninguno es "oficial".
 
 ### CU-01 (SUPUESTO) Explorar catálogo y elegir modelo
+
 - Actor: visitante o usuario con sesión.
 - Pantallas: P1 -> P2.
 - Pasos: 1) entra a `/catalogo` (directo o vía `/`). 2) ve tarjetas de modelos. 3) elige una. 4) pulsa "Personalizar 3D". 5) llega a `/editor?model=<slug>` con el GLB del modelo.
@@ -225,6 +226,7 @@ Cada CU es inferido. Estado: **VALIDADO SOBRE MAPA** = el recorrido es alcanzabl
 - Estado: **VALIDADO SOBRE MAPA**. Pendiente de spec: si hay filtros/búsqueda, precio y alcance (Q-1, Q-11, Q-12).
 
 ### CU-02 (SUPUESTO) Personalizar camiseta en el editor 3D
+
 - Actor: visitante o usuario con sesión.
 - Pantallas: P2.
 - Pasos: 1) editor carga GLB. 2) rota/zoom. 3) edita capas y propiedades (tipografía, número y nombre, color de dorsal, escudo, sponsor: ejemplos de Stitch, no confirmados). 4) deshacer/rehacer. 5) ve el estado de guardado.
@@ -233,6 +235,7 @@ Cada CU es inferido. Estado: **VALIDADO SOBRE MAPA** = el recorrido es alcanzabl
 - Estado: **PENDIENTE DE SPEC**. El mapa cubre la entrada y la estructura; qué se puede personalizar y cuánto lo define la spec y T07 (Q-2, Q-3).
 
 ### CU-03 (SUPUESTO) Guardar diseño
+
 - Actor: usuario con sesión (SUPUESTO: se exige sesión).
 - Pantallas: P2, P5/P6, P3.
 - Pasos: 1) pulsa Guardar en el editor. 2a) con sesión: se guarda, estado "Guardado", URL pasa a `/editor/<id>`. 2b) sin sesión: se conserva el borrador local, va a `/iniciar-sesion?next=/editor...`, tras entrar se restaura y se guarda. 3) el diseño aparece en `/mis-disenos`.
@@ -241,6 +244,7 @@ Cada CU es inferido. Estado: **VALIDADO SOBRE MAPA** = el recorrido es alcanzabl
 - Estado: **PENDIENTE DE SPEC**. Mapa coherente, pero sesión obligatoria, autoguardado vs manual y límites dependen de la spec (Q-4, Q-7).
 
 ### CU-04 (SUPUESTO) Gestionar mis diseños
+
 - Actor: usuario con sesión.
 - Pantallas: P3 -> P2.
 - Pasos: 1) abre `/mis-disenos`. 2) ve la lista con miniaturas. 3) abre uno -> `/editor/<id>`. 4) o renombra, duplica, elimina (con confirmación). 5) o crea nuevo -> `/catalogo`.
@@ -249,6 +253,7 @@ Cada CU es inferido. Estado: **VALIDADO SOBRE MAPA** = el recorrido es alcanzabl
 - Estado: **PENDIENTE DE SPEC**. Recorrido abrir/crear validado en mapa; renombrar/duplicar/eliminar son supuestos (Q-6).
 
 ### CU-05 (SUPUESTO) Gestionar cuenta (registro, acceso, perfil)
+
 - Actor: visitante / usuario.
 - Pantallas: P5, P6, P7, P4.
 - Pasos: 1) "Iniciar sesión" en navbar. 2) login o registro. 3) vuelta a `next` o `/mis-disenos`. 4) en `/cuenta` edita perfil o cierra sesión. 5) recuperar contraseña desde `/recuperar`.
@@ -258,13 +263,13 @@ Cada CU es inferido. Estado: **VALIDADO SOBRE MAPA** = el recorrido es alcanzabl
 
 Resumen:
 
-| CU (supuesto) | Pantallas | Estado |
-|---|---|---|
-| CU-01 Explorar catálogo y elegir modelo | P1, P2 | VALIDADO SOBRE MAPA |
-| CU-02 Personalizar en editor 3D | P2 | PENDIENTE DE SPEC |
-| CU-03 Guardar diseño | P2, P5/P6, P3 | PENDIENTE DE SPEC |
-| CU-04 Gestionar mis diseños | P3, P2 | PENDIENTE DE SPEC |
-| CU-05 Gestionar cuenta | P5-P7, P4 | PENDIENTE DE SPEC |
+| CU (supuesto)                           | Pantallas     | Estado              |
+| --------------------------------------- | ------------- | ------------------- |
+| CU-01 Explorar catálogo y elegir modelo | P1, P2        | VALIDADO SOBRE MAPA |
+| CU-02 Personalizar en editor 3D         | P2            | PENDIENTE DE SPEC   |
+| CU-03 Guardar diseño                    | P2, P5/P6, P3 | PENDIENTE DE SPEC   |
+| CU-04 Gestionar mis diseños             | P3, P2        | PENDIENTE DE SPEC   |
+| CU-05 Gestionar cuenta                  | P5-P7, P4     | PENDIENTE DE SPEC   |
 
 Recorrido extremo a extremo (CU-01 -> 02 -> 03 -> 04): alcanzable en el mapa sin pasos muertos, siempre que se conserve el borrador al pasar por login (I-02).
 
@@ -292,11 +297,11 @@ Supuestos de este documento que no vienen de ninguna fuente y necesitan confirma
 
 ## Decisiones del usuario (MVP)
 
-| Tema | Decisión |
-|---|---|
-| Edición sin cuenta | Sí. Editar anónimo con borrador local; login solo al guardar o finalizar; el borrador se restaura al volver del login. |
-| Personalizable en MVP | Color del dorsal, imagen subida, número y nombre, escudo y sponsor. |
-| Precio, carrito o pago | No en el MVP. Se quita el precio de la tarjeta del diseño de Stitch. |
-| Guardado | Ambos: autoguardado periódico y botón guardar explícito; indicador de estado en la UI (T07). |
+| Tema                   | Decisión                                                                                                               |
+| ---------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| Edición sin cuenta     | Sí. Editar anónimo con borrador local; login solo al guardar o finalizar; el borrador se restaura al volver del login. |
+| Personalizable en MVP  | Color del dorsal, imagen subida, número y nombre, escudo y sponsor.                                                    |
+| Precio, carrito o pago | No en el MVP. Se quita el precio de la tarjeta del diseño de Stitch.                                                   |
+| Guardado               | Ambos: autoguardado periódico y botón guardar explícito; indicador de estado en la UI (T07).                           |
 
 Pendientes de respuesta del usuario: método de autenticación, acciones sobre diseños guardados, rol administrador, alcance de la cuenta, idiomas, destino de "Finalizar", cantidad de modelos y búsqueda/filtros, y si el editor es obligatorio en móvil.
