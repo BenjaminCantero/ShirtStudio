@@ -827,9 +827,9 @@ def subdivide(obj, cuts):
     obj.select_set(False)
 
 
-def _extreme(a, size, func, direction):
+def _extreme(a, size, func, direction, axes=(0, 1)):
     """Filtro de máximo/mínimo separable de ventana `size` por duplicación de desplazamientos."""
-    for axis in (0, 1):
+    for axis in axes:
         m, w = a, 1
         while w * 2 <= size:
             m = func(m, np.roll(m, direction * w, axis=axis))
@@ -838,17 +838,94 @@ def _extreme(a, size, func, direction):
     return a
 
 
-def clean_normal(image):
-    """Texels sin impacto válido del rayo (z de la normal < ~0,2) vuelven a la normal neutra."""
+def fill_from_neighbors(values, hole, iterations=400):
+    """Rellena los texels `hole` copiando el valor del vecino válido más cercano (propagación 4-vecinos)."""
+    values = values.copy()
+    ok = ~hole
+    hole = hole.copy()
+    for _ in range(iterations):
+        if not hole.any():
+            break
+        for axis in (0, 1):
+            for sh in (1, -1):
+                nv, nok = np.roll(values, sh, axis), np.roll(ok, sh, axis)
+                take = hole & nok
+                values[take] = nv[take]
+                ok |= take
+                hole &= ~take
+    return values
+
+
+def box_blur(a, radius, passes=3):
+    """Desenfoque de caja separable (varias pasadas ≈ gaussiana) con bordes envolventes."""
+    w = 2 * radius + 1
+    for _ in range(passes):
+        for axis in (0, 1):
+            c = np.cumsum(np.concatenate([np.take(a, range(a.shape[axis] - radius, a.shape[axis]), axis),
+                                          a,
+                                          np.take(a, range(radius + 1), axis)], axis), axis, dtype=np.float64)
+            hi = np.take(c, range(w, w + a.shape[axis]), axis)
+            lo = np.take(c, range(0, a.shape[axis]), axis)
+            a = ((hi - lo) / w).astype(np.float32)
+    return a
+
+
+def clean_normal(image, coverage):
+    """Texels sin impacto válido del rayo (z de la normal < ~0,2): dentro de las islas se rellenan
+    con el vecino válido más cercano (evita escalones); fuera vuelven a la normal neutra."""
     px = np.empty(len(image.pixels), dtype=np.float32)
     image.pixels.foreach_get(px)
-    px = px.reshape(-1, 4)
-    bad = px[:, 2] < 0.6
-    px[bad, 0:3] = (0.5, 0.5, 1.0)
+    px = px.reshape(ATLAS_PX, ATLAS_PX, 4)
+    bad = px[..., 2] < 0.6
+    valid = ~bad
+    inside = bad & coverage
+    px[..., 0:3] = np.where(inside[..., None], fill_from_neighbors(px[..., 0:3], bad), px[..., 0:3])
+    outside = bad & ~inside
+    # Suaviza los escalones del esculpido (≈ 16 px) conservando los pliegues anchos.
+    vec = px[..., 0:3] * 2 - 1
+    vec = box_blur(vec, 4)
+    vec /= np.maximum(np.linalg.norm(vec, axis=2, keepdims=True), 1e-6)
+    px[..., 0:3] = np.where(coverage[..., None], vec * 0.5 + 0.5, px[..., 0:3])
+    px[outside, 0:3] = (0.5, 0.5, 1.0)
     image.pixels.foreach_set(px.ravel())
+    return valid
 
 
-def clean_ao(image, size=25):
+def dilate(mask, radius):
+    """Dilatación cuadrada simétrica de una máscara booleana."""
+    m = mask.astype(np.float32)
+    up = _extreme(m, radius + 1, np.maximum, 1)
+    down = _extreme(m, radius + 1, np.maximum, -1)
+    return (np.maximum(up, down) > 0) | mask
+
+
+def uv_coverage(obj):
+    """Máscara de texels cubiertos por las caras de la malla (rasterizado de sus UV, solo numpy)."""
+    mask = np.zeros((ATLAS_PX, ATLAS_PX), dtype=bool)
+    uv = obj.data.uv_layers.active.data
+    for poly in obj.data.polygons:
+        pts = np.array([(uv[i].uv[0] * ATLAS_PX, uv[i].uv[1] * ATLAS_PX) for i in poly.loop_indices])
+        for k in range(1, len(pts) - 1):
+            tri = np.array([pts[0], pts[k], pts[k + 1]])
+            x0, y0 = np.floor(tri.min(0)).astype(int)
+            x1, y1 = np.ceil(tri.max(0)).astype(int)
+            x0, y0 = max(x0, 0), max(y0, 0)
+            x1, y1 = min(x1, ATLAS_PX - 1), min(y1, ATLAS_PX - 1)
+            if x1 < x0 or y1 < y0:
+                continue
+            gx, gy = np.meshgrid(np.arange(x0, x1 + 1) + 0.5, np.arange(y0, y1 + 1) + 0.5)
+            (ax, ay), (bx, by), (cx, cy) = tri
+            det = (by - cy) * (ax - cx) + (cx - bx) * (ay - cy)
+            if abs(det) < 1e-12:
+                continue
+            w0 = ((by - cy) * (gx - cx) + (cx - bx) * (gy - cy)) / det
+            w1 = ((cy - ay) * (gx - cx) + (ax - cx) * (gy - cy)) / det
+            inside = (w0 >= -0.02) & (w1 >= -0.02) & (1 - w0 - w1 >= -0.02)
+            mask[y0 : y1 + 1, x0 : x1 + 1] |= inside
+    return mask
+
+
+def clean_ao(image, island=None, size=75):
     """Cierra motas oscuras aisladas del horneado (cierre morfológico, solo si la diferencia es grande)."""
     px = np.empty(len(image.pixels), dtype=np.float32)
     image.pixels.foreach_get(px)
@@ -857,6 +934,13 @@ def clean_ao(image, size=25):
     closed = _extreme(_extreme(gray, size, np.maximum, 1), size, np.minimum, -1)
     fix = (closed - gray) > 0.30
     px[fix, 0:3] = closed[fix][:, None]
+    # Texels sin rayo válido dentro de las islas (negros): se rellenan desde sus vecinos.
+    if island is not None:
+        gray = px[..., 0]
+        hole = (gray < 0.15) & island
+        val = fill_from_neighbors(gray, hole)
+        fixed = (gray < 0.15) & island
+        px[fixed, 0:3] = val[fixed][:, None]
     image.pixels.foreach_set(px.ravel())
 
 
@@ -969,7 +1053,8 @@ def bake_garment(objects, kind, folds, outlines, work):
     scene.render.bake.max_ray_distance = 0.03
     scene.render.bake.normal_space = "TANGENT"
     bpy.ops.object.bake(type="NORMAL")
-    clean_normal(normal_img)
+    coverage = dilate(uv_coverage(low), 20)
+    island = clean_normal(normal_img, coverage)
     save_png(normal_img, work / f"{kind}-normal.png")
     for slot in low.material_slots:
         tree_nodes = slot.material.node_tree
@@ -996,7 +1081,7 @@ def bake_garment(objects, kind, folds, outlines, work):
     high.select_set(True)
     bpy.context.view_layer.objects.active = high
     bpy.ops.object.bake(type="AO")
-    clean_ao(ao_img)
+    clean_ao(ao_img, coverage)
     save_png(ao_img, work / f"{kind}-ao.png")
     for obj in hidden:
         bpy.context.collection.objects.link(obj)
@@ -1208,6 +1293,16 @@ def write_metadata(shirt, shorts, folder):
     metadata = {"version": 4, "unidad": "metros", "eje_vertical": "Y", "frente": "+Z",
                 "canvas_px": [2048, 2048], "coordenadas_uv": "glTF: (0,0) arriba izquierda",
                 "escala_uv_por_metro": SCALE, "montaje": "Ambas piezas: transformación identidad",
+                "mapas": {
+                    "normal": {"camiseta": TEXTURES["camiseta"]["normal"], "short": TEXTURES["short"]["normal"]},
+                    "ao": {"camiseta": TEXTURES["camiseta"]["ao"], "short": TEXTURES["short"]["ao"]},
+                    "malla": {"archivo": "tejido-malla-normal.webp",
+                              "repeticion": round(1 / (WEAVE_TILE_M * SCALE), 2)},
+                },
+                "mapas": {"normal": {"camiseta": TEXTURES["camiseta"]["normal"], "short": TEXTURES["short"]["normal"]},
+                          "ao": {"camiseta": TEXTURES["camiseta"]["ao"], "short": TEXTURES["short"]["ao"]},
+                          "malla": {"archivo": "tejido-malla-normal.webp",
+                                    "repeticion": round(1 / (WEAVE_TILE_M * SCALE), 2)}},
                 "texturas": textures,
                 "zonas": zones,
                 "nota": "Áreas conservadoras de esta geometría; pendientes de aceptación visual del catálogo. Mangas: color/patrón; cuello: solo color. U del torso usa desarrollo por arco de sección."}

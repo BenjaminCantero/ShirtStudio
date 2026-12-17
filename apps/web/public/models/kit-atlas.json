@@ -7,6 +7,20 @@
   "coordenadas_uv": "glTF: (0,0) arriba izquierda",
   "escala_uv_por_metro": 0.6,
   "montaje": "Ambas piezas: transformación identidad",
+  "mapas": {
+    "normal": {
+      "camiseta": "tshirt-normal.webp",
+      "short": "short-normal.webp"
+    },
+    "ao": {
+      "camiseta": "tshirt-ao.webp",
+      "short": "short-ao.webp"
+    },
+    "malla": {
+      "archivo": "tejido-malla-normal.webp",
+      "repeticion": 166.67
+    }
+  },
   "texturas": {
     "version": 1,
     "nota": "Texturas estáticas fuera del GLB (cuentan aparte del presupuesto de 2 MB). Un mapa por prenda: comparten el mismo atlas UV que los GLB, así que sirven a todas las piezas de esa prenda (Front, Back, Sleeve_L, Sleeve_R, Collar / Short).",

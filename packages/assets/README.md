@@ -16,21 +16,21 @@ Todo es procedural y reproducible; no hay mallas ni texturas de terceros (ver [L
 
 1. **Geometría de baja resolución** (la que se exporta): hombros inclinados 23°, mangas que caen 36° y ligeramente hacia delante, cuello redondo con tira de rib con espesor (cara exterior, canto y cara interior, inclinada hacia el cuello, con el interior visible), bajo tipo faldón y puños con espesor (borde doblado hacia dentro), ligera holgura en el torso y pliegues grandes reales en la malla (caída del bajo, mangas, costados). Short con cintura elástica con espesor, perneras con vuelo y dobladillos con espesor. Los pliegues de la malla se desvanecen dentro de las áreas imprimibles para no alterar la densidad UV.
 2. **Alta resolución esculpida**: cada prenda se subdivide ×16 (≈230.000 triángulos la camiseta) y se esculpe de forma **procedural** sobre la prenda «vestida», sin maniquí visible: pliegues radiales de axila, caída vertical desde el pecho, ondas de cintura, ondas del bajo, arrugas concéntricas del hombro, ondulaciones y pliegues de las mangas; en el short, reborde, pespuntes y fruncido de la cintura, pliegues de entrepierna y caída de las perneras, más ruido fino. No se usó simulación de tela de Blender: el esculpido procedural (permitido por el encargo) es determinista y controlable; ver limitaciones.
-3. **Horneado** (Cycles, CPU) a las UV de baja resolución: mapa de normales tangente (convención glTF/OpenGL) y oclusión ambiental calculada sobre la alta resolución. Las caras de espesor (dobladillos, rib) no se esculpen y quedan neutras. Se limpian los texels sin impacto de rayo y las motas oscuras aisladas.
+3. **Horneado** (Cycles, CPU) a las UV de baja resolución: mapa de normales tangente (convención glTF/OpenGL) y oclusión ambiental calculada sobre la alta resolución. La AO se limpia con un cierre morfológico y rellenando los texels negros sin rayo válido dentro de las islas (más 20 px de sangrado) con sus vecinos; eso eliminó marcas oscuras en bajos y cintura. En los texels de normal sin impacto se copia el vecino válido más cercano y se aplica un desenfoque de ≈ 5 px a las normales para quitar los escalones del esculpido (visibles en hombros y mangas); los pliegues anchos se conservan. Las caras de espesor (dobladillos, rib) no se esculpen y quedan neutras. Se limpian los texels sin impacto de rayo y las motas oscuras aisladas.
 4. **Tejido deportivo**: normal map de 512 px, tileable, malla fina de orificios escalonados sobre punto jersey, generada por una función matemática.
 
 ### Texturas estáticas (fuera del GLB)
 
-Se entregan junto al GLB, en `apps/web/public/models/`, y están descritas en `kit-atlas.json` (bloque `texturas`). Usan el **mismo atlas UV** (`TEXCOORD_0`) que los GLB: hay un mapa por prenda, que sirve a todas las piezas de la prenda (Front, Back, Sleeve_L, Sleeve_R, Collar / Short).
+Se entregan junto al GLB, en `apps/web/public/models/`, y están descritas en `kit-atlas.json`: el bloque `mapas` sigue el formato que lee el visor del PR #6 (`docs/visor-r3f.md`: `normal`/`ao` por prenda y `malla` con `archivo` y `repeticion`, rutas relativas a `/models/`) y el bloque `texturas` conserva el detalle (espacio de color, convención, uso). Usan el **mismo atlas UV** (`TEXCOORD_0`) que los GLB: hay un mapa por prenda, que sirve a todas las piezas de la prenda (Front, Back, Sleeve_L, Sleeve_R, Collar / Short).
 
 | Archivo                    | Contenido                                               | Tamaño | Bytes       |
 | -------------------------- | ------------------------------------------------------- | ------ | ----------- |
-| `tshirt-normal.webp`       | normales tangentes de pliegues, camiseta                | 2048²  | 92.636      |
-| `tshirt-ao.webp`           | oclusión ambiental (gris), camiseta                     | 2048²  | 82.958      |
-| `short-normal.webp`        | normales tangentes de pliegues, short                   | 2048²  | 74.752      |
-| `short-ao.webp`            | oclusión ambiental (gris), short                        | 2048²  | 73.802      |
+| `tshirt-normal.webp`       | normales tangentes de pliegues, camiseta                | 2048²  | 56.920      |
+| `tshirt-ao.webp`           | oclusión ambiental (gris), camiseta                     | 2048²  | 90.690      |
+| `short-normal.webp`        | normales tangentes de pliegues, short                   | 2048²  | 42.408      |
+| `short-ao.webp`            | oclusión ambiental (gris), short                        | 2048²  | 75.690      |
 | `tejido-malla-normal.webp` | normal de tejido deportivo, tileable (WebP sin pérdida) | 512²   | 6.416       |
-| **Total**                  |                                                         |        | **330.564** |
+| **Total**                  |                                                         |        | **272.124** |
 
 Cumple RNF-REN-04 (texturas estáticas en WebP). Su peso **no** cuenta para el límite de 2 MB del GLB. Uso en el visor: `normalMap` y `aoMap` (canal R) con espacio de color lineal; el tejido es un segundo normal map de detalle con `RepeatWrapping`, `repeat` = `repeticiones_por_unidad_uv` (166,67: una repetición cada 10 mm a 0,60 UV/m). Los materiales deben ser de doble cara para ver el interior del cuello y de las mangas.
 
@@ -95,11 +95,12 @@ python3 packages/assets/blender/make_evidence_textures.py /tmp/kit-cuadricula
 
 `render_review.py` importa los GLB sin comprimir (mismas UV y normales que los finales), aplica normales, AO y tejido y renderiza con Cycles, luz de estudio suave y fondo claro: frente, espalda, tres cuartos, perfil, cuello, manga, dobladillo, macro de tejido y, del short, cintura, en rojo sólido y con la cuadrícula de prueba (`--quick` baja las muestras). `build_kit.py --evidence` escribe además `uv-*.svg` y `topologia.json`.
 
-Evidencia de esta entrega, fuera del repositorio: `/tmp/shirtstudio-review.VgTh/realismo-capturas/`. La retícula del torso y las etiquetas se leen sin reflejo; la orientación y la ausencia de solapamientos UV se verifican además sobre los GLB comprimidos.
+Evidencia de esta entrega, fuera del repositorio: `/home/beeinx/.cache/shirtstudio-review/realismo-capturas/`. La retícula del torso y las etiquetas se leen sin reflejo; la orientación y la ausencia de solapamientos UV se verifican además sobre los GLB comprimidos.
 
 ## Limitaciones conocidas
 
 - Los pliegues son esculpido procedural, no una simulación de tela: leen bien como caída suave, pero no reproducen el comportamiento físico de una prenda real sobre un cuerpo concreto.
+- Quedan pequeñas muescas en el borde del bajo y de la cintura (geometría de las pestañas del borde doblado) y escalones leves en la costura manga-torso visibles con la cuadrícula; no afectan a la impresión.
 - La AO está horneada solo para la cara exterior; el interior de la prenda reutiliza ese mapa.
 - Cuello, dobladillos y puños son tiras de espesor de pocos milímetros con 1 cm de resolución de malla; de muy cerca se aprecia el facetado del canto del cuello.
 - El short no incluye abertura lateral (opcional en el encargo); las perneras tienen vuelo pero sin corte.
