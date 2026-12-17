@@ -10,7 +10,12 @@ import {
   type PointerEvent,
 } from "react";
 import { KitPreview, type KitPatron } from "@/components/kit/KitPreview";
-import { KitCanvas3D, type KitCanvas3DHandle } from "@/components/kit/kit3d/KitCanvas3D";
+import dynamic from "next/dynamic";
+import type { KitCanvas3DHandle } from "@/components/kit/kit3d/KitCanvas3D";
+const KitCanvas3D = dynamic(() => import("@/components/kit/r3f/KitR3F").then((m) => m.KitR3F), {
+  ssr: false,
+  loading: () => <p role="status">Cargando visor 3D…</p>,
+});
 import { useReducedMotion } from "@/components/motion/useReducedMotion";
 import { Slider } from "@/components/ui/Slider";
 import type { Plantilla } from "@/lib/plantillas";
@@ -62,7 +67,7 @@ export interface EditorViewerProps {
 }
 
 /**
- * Visor del editor: motor 3D WebGL2 procedural con giro libre, vistas, zoom, HUD y hotspots.
+ * Visor del editor: visor React Three Fiber con modelos GLB con giro libre, vistas, zoom, HUD y hotspots.
  * Mantiene fallback automático a KitPreview SVG si WebGL2 no está disponible.
  * El ref apunta al contenedor del kit (su <canvas> o <svg> es el que se exporta a PNG).
  */
@@ -85,6 +90,8 @@ export const EditorViewer = forwardRef<HTMLDivElement, EditorViewerProps>(functi
   const cbRef = useRef({ setVista: editor.setVista, onAutoGiro });
   const s = useRef({
     ang: 0,
+    inicio: 0,
+    desde: 0,
     pitch: 6,
     target: null as number | null,
     auto: false,
@@ -140,11 +147,12 @@ export const EditorViewer = forwardRef<HTMLDivElement, EditorViewerProps>(functi
       st.last = t;
       if (!st.drag) {
         if (st.target !== null) {
-          const d = shortest(st.target - st.ang);
-          if (Math.abs(d) < 0.15) {
+          const progreso = Math.min(1, (t - st.inicio) / 320);
+          const d = shortest(st.target - st.desde);
+          if (progreso >= 1) {
             st.ang = st.target;
             st.target = null;
-          } else st.ang += d * Math.min(1, dt * 6);
+          } else st.ang = st.desde + d * (1 - Math.pow(1 - progreso, 3));
         } else if (st.auto) st.ang += dt * AUTO_SPEED;
       }
       apply();
@@ -187,12 +195,15 @@ export const EditorViewer = forwardRef<HTMLDivElement, EditorViewerProps>(functi
       apply();
     } else {
       // Gira por el camino corto desde el ángulo actual.
+      st.desde = st.ang;
+      st.inicio = performance.now();
       st.target = st.ang + shortest(angle - st.ang);
       kickRef.current();
     }
   };
 
   const onPointerDown = (e: PointerEvent<HTMLDivElement>) => {
+    if (webglOk) return;
     const st = s.current;
     st.drag = true;
     st.target = null;
@@ -248,23 +259,8 @@ export const EditorViewer = forwardRef<HTMLDivElement, EditorViewerProps>(functi
         onPointerUp={onPointerUp}
         onPointerCancel={onPointerUp}
         onKeyDown={onKeyDown}
-        className="group/stage relative min-h-0 flex-1 cursor-grab touch-pan-y select-none overflow-hidden focus-visible:outline-offset-[-3px] active:cursor-grabbing"
+        className="group/stage relative min-h-0 flex-1 cursor-grab touch-pan-y select-none overflow-hidden bg-[#181820] focus-visible:outline-offset-[-3px] active:cursor-grabbing"
       >
-        <div
-          className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_center,var(--color-surface-high)_0%,var(--color-surface-lowest)_72%)]"
-          aria-hidden="true"
-        />
-        <div className="bg-dots-primary absolute inset-0 opacity-30" aria-hidden="true" />
-        <div
-          className="pointer-events-none absolute left-1/2 top-1/2 h-72 w-72 -translate-x-1/2 -translate-y-1/2 rounded-full opacity-25 blur-[110px] transition-colors duration-700"
-          style={{ backgroundColor: diseno.colores.cuerpo }}
-          aria-hidden="true"
-        />
-        <div
-          className="bg-tertiary/10 pointer-events-none absolute -bottom-10 -right-10 h-56 w-56 rounded-full blur-[100px]"
-          aria-hidden="true"
-        />
-
         {/* HUD superior */}
         <div className="pointer-events-none absolute inset-x-0 top-0 z-10 flex items-start justify-center gap-2 p-3 sm:justify-between sm:p-4">
           <div className="bg-surface-high/80 border-outline-variant hidden rounded-lg border px-3 py-2 font-mono text-[11px] leading-5 tracking-[0.06em] backdrop-blur-md sm:block">
@@ -307,7 +303,7 @@ export const EditorViewer = forwardRef<HTMLDivElement, EditorViewerProps>(functi
 
         <div className="absolute inset-x-0 bottom-[9%] top-[16%] flex items-center justify-center [perspective:1100px] sm:top-[14%]">
           <div
-            className="motion-safe:animate-float h-full max-w-full transition-transform duration-150 motion-reduce:transition-none"
+            className="h-full max-w-full transition-transform duration-150 motion-reduce:transition-none"
             style={{
               aspectRatio: soloShort ? "300 / 240" : `400 / ${alto}`,
               transform: webglOk ? undefined : `scale(${zoom / 100})`,
@@ -338,6 +334,21 @@ export const EditorViewer = forwardRef<HTMLDivElement, EditorViewerProps>(functi
                       sponsor: logos?.sponsor?.url,
                     }}
                     onWebGLUnavailable={() => setWebglOk(false)}
+                    onOrbit={(angle, pitch) => {
+                      s.current.ang = angle;
+                      s.current.pitch = pitch;
+                      const back = norm(angle) > 90 && norm(angle) < 270;
+                      if (back !== s.current.back) {
+                        s.current.back = back;
+                        editor.setVista(back ? "espalda" : "frente");
+                      }
+                    }}
+                    onInteract={() => {
+                      s.current.target = null;
+                      s.current.auto = false;
+                      onAutoGiro(false);
+                      sel("libre");
+                    }}
                   />
                 ) : (
                   <KitPreview
@@ -390,6 +401,11 @@ export const EditorViewer = forwardRef<HTMLDivElement, EditorViewerProps>(functi
         </span>
       </div>
 
+      {!webglOk && (
+        <p role="status" className="p-2 text-center text-xs">
+          WebGL 2 no está disponible. Mostrando vista 2D.
+        </p>
+      )}
       {/* Barra inferior: vistas + zoom */}
       <div className="bg-surface-high/80 border-outline-variant flex shrink-0 flex-wrap items-center justify-center gap-x-6 gap-y-2 border-t px-3 py-2.5 backdrop-blur-md">
         <div
@@ -397,6 +413,17 @@ export const EditorViewer = forwardRef<HTMLDivElement, EditorViewerProps>(functi
           aria-label="Vista de la prenda"
           className="bg-surface-lowest flex rounded-lg p-1 font-mono text-[11px]"
         >
+          <button
+            type="button"
+            onClick={() => {
+              s.current.pitch = 0;
+              setZoom(100);
+              goTo(0, "frente");
+            }}
+            className="rounded-md px-2.5 py-1.5"
+          >
+            Vista inicial
+          </button>
           {VISTAS.map((v) => {
             const on = !auto && vistaSel === v.id;
             return (
@@ -421,7 +448,7 @@ export const EditorViewer = forwardRef<HTMLDivElement, EditorViewerProps>(functi
           <Ico name="zoom" className="text-on-surface-variant h-4 w-4" />
           <span className="sr-only">Zoom</span>
           <span className="w-36">
-            <Slider value={zoom} onValueChange={setZoom} min={50} max={150} step={5} />
+            <Slider value={zoom} onValueChange={setZoom} min={60} max={250} step={5} />
           </span>
           <output className="text-on-surface w-10 font-mono text-xs">{zoom}%</output>
         </label>
