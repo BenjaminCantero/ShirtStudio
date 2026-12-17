@@ -1,6 +1,8 @@
 "use client";
 
-import { type FormEvent, useId, useMemo, useState } from "react";
+import { type FormEvent, useEffect, useId, useMemo, useState } from "react";
+import type { DesignDto } from "@shirtstudio/shared";
+import { ApiError, designsApi } from "@/lib/servicios/designs";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { Modal } from "@/components/ui/Modal";
@@ -9,46 +11,87 @@ import { Orb } from "@/components/ui/Orb";
 import { Reveal } from "@/components/motion/Reveal";
 import { useToast } from "@/components/ui/Toast";
 import { DisenoCard } from "./DisenoCard";
-import { DISENOS_EJEMPLO, type Diseno, type EstadoDiseno } from "./datos";
+import { type Diseno, disenoDeDto } from "./datos";
 
-type Filtro = "todos" | EstadoDiseno;
+const POR_PAGINA = 12;
 
-const FILTROS: { id: Filtro; label: string }[] = [
-  { id: "todos", label: "Todos" },
-  { id: "borrador", label: "Borradores" },
-  { id: "finalizado", label: "Finalizados" },
-];
+type Carga =
+  | { estado: "cargando" }
+  | { estado: "error"; mensaje: string }
+  | { estado: "listo"; items: DesignDto[]; total: number };
+
+const mensajeDe = (e: unknown, defecto: string) => (e instanceof ApiError ? e.message : defecto);
 
 export function MisDisenosView() {
   const { toast } = useToast();
   const buscarId = useId();
-  const [disenos, setDisenos] = useState<Diseno[]>(DISENOS_EJEMPLO);
-  const [filtro, setFiltro] = useState<Filtro>("todos");
+  const [pagina, setPagina] = useState(1);
+  const [carga, setCarga] = useState<Carga>({ estado: "cargando" });
+  const [recarga, setRecarga] = useState(0);
   const [query, setQuery] = useState("");
   const [aRenombrar, setARenombrar] = useState<Diseno | null>(null);
   const [nombreNuevo, setNombreNuevo] = useState("");
   const [aEliminar, setAEliminar] = useState<Diseno | null>(null);
+  const [ocupado, setOcupado] = useState(false);
 
-  const conteo = (f: Filtro) =>
-    f === "todos" ? disenos.length : disenos.filter((d) => d.estado === f).length;
+  useEffect(() => {
+    let cancelado = false;
+    designsApi
+      .list(pagina, POR_PAGINA)
+      .then((res) => {
+        if (cancelado) return;
+        // Si se borró el último elemento de la última página, retrocede.
+        if (res.items.length === 0 && res.total > 0 && pagina > 1) setPagina(pagina - 1);
+        else setCarga({ estado: "listo", items: res.items, total: res.total });
+      })
+      .catch((e: unknown) => {
+        if (!cancelado)
+          setCarga({
+            estado: "error",
+            mensaje: mensajeDe(e, "No se pudieron cargar tus diseños."),
+          });
+      });
+    return () => {
+      cancelado = true;
+    };
+  }, [pagina, recarga]);
+
+  const recargar = () => {
+    setCarga({ estado: "cargando" });
+    setRecarga((n) => n + 1);
+  };
+
+  const disenos = useMemo(
+    () =>
+      carga.estado === "listo"
+        ? carga.items.flatMap((dto) => {
+            const d = disenoDeDto(dto);
+            return d ? [d] : [];
+          })
+        : [],
+    [carga],
+  );
+  const total = carga.estado === "listo" ? carga.total : 0;
+  const paginas = Math.max(1, Math.ceil(total / POR_PAGINA));
 
   const visibles = useMemo(() => {
     const q = query.trim().toLowerCase();
-    return disenos.filter(
-      (d) => (filtro === "todos" || d.estado === filtro) && d.nombre.toLowerCase().includes(q),
-    );
-  }, [disenos, filtro, query]);
+    return disenos.filter((d) => d.nombre.toLowerCase().includes(q));
+  }, [disenos, query]);
 
-  const duplicar = (d: Diseno) => {
-    const copia: Diseno = {
-      ...d,
-      id: `${d.id}-c${Date.now()}`,
-      nombre: `${d.nombre} (copia)`,
-      estado: "borrador",
-      hace: 0,
-    };
-    setDisenos((prev) => [copia, ...prev]);
-    toast({ type: "success", message: "Diseño duplicado" });
+  const duplicar = async (d: Diseno) => {
+    try {
+      const original = await designsApi.get(d.id);
+      await designsApi.create({
+        nombre: `${d.nombre} (copia)`.slice(0, 120),
+        datos: original.datos,
+      });
+      toast({ type: "success", message: "Diseño duplicado" });
+      setPagina(1);
+      recargar();
+    } catch (e) {
+      toast({ type: "error", message: mensajeDe(e, "No se pudo duplicar el diseño.") });
+    }
   };
 
   const abrirRenombrar = (d: Diseno) => {
@@ -56,30 +99,39 @@ export function MisDisenosView() {
     setARenombrar(d);
   };
 
-  const guardarNombre = (e: FormEvent) => {
+  const guardarNombre = async (e: FormEvent) => {
     e.preventDefault();
     const nombre = nombreNuevo.trim();
-    if (!aRenombrar || !nombre) return;
-    setDisenos((prev) => prev.map((d) => (d.id === aRenombrar.id ? { ...d, nombre, hace: 0 } : d)));
-    setARenombrar(null);
-    toast({ type: "success", message: "Diseño renombrado" });
+    if (!aRenombrar || !nombre || ocupado) return;
+    setOcupado(true);
+    try {
+      await designsApi.update(aRenombrar.id, { nombre });
+      setARenombrar(null);
+      toast({ type: "success", message: "Diseño renombrado" });
+      recargar();
+    } catch (err) {
+      toast({ type: "error", message: mensajeDe(err, "No se pudo renombrar el diseño.") });
+    } finally {
+      setOcupado(false);
+    }
   };
 
-  const eliminar = () => {
-    if (!aEliminar) return;
-    setDisenos((prev) => prev.filter((d) => d.id !== aEliminar.id));
-    setAEliminar(null);
-    toast({ type: "success", message: "Diseño eliminado" });
+  const eliminar = async () => {
+    if (!aEliminar || ocupado) return;
+    setOcupado(true);
+    try {
+      await designsApi.remove(aEliminar.id);
+      setAEliminar(null);
+      toast({ type: "success", message: "Diseño eliminado" });
+      recargar();
+    } catch (err) {
+      toast({ type: "error", message: mensajeDe(err, "No se pudo eliminar el diseño.") });
+    } finally {
+      setOcupado(false);
+    }
   };
 
-  const limpiar = () => {
-    setQuery("");
-    setFiltro("todos");
-  };
-
-  const n = disenos.length;
-  const borradores = conteo("borrador");
-  const finalizados = conteo("finalizado");
+  const n = total;
 
   return (
     <div className="relative overflow-x-clip">
@@ -91,7 +143,7 @@ export function MisDisenosView() {
             <div className="bg-surface-high border-outline-variant mb-5 inline-flex items-center gap-2 rounded-full border px-3 py-1">
               <span className="bg-tertiary h-2 w-2 animate-pulse rounded-full" aria-hidden="true" />
               <span className="text-tertiary font-mono text-[11px] uppercase tracking-wider">
-                Biblioteca local // {n} {n === 1 ? "diseño" : "diseños"}
+                Guardado en tu cuenta // {n} {n === 1 ? "diseño" : "diseños"}
               </span>
             </div>
             <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
@@ -107,50 +159,13 @@ export function MisDisenosView() {
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-4">
-            <div className="bg-surface border-outline-variant flex gap-5 rounded-xl border px-4 py-3 font-mono text-xs">
-              <span className="text-on-surface flex items-center gap-2">
-                <span className="bg-primary h-2 w-2 rounded-full" aria-hidden="true" />
-                {borradores} {borradores === 1 ? "borrador" : "borradores"}
-              </span>
-              <span className="text-on-surface flex items-center gap-2">
-                <span className="bg-tertiary h-2 w-2 rounded-full" aria-hidden="true" />
-                {finalizados} {finalizados === 1 ? "finalizado" : "finalizados"}
-              </span>
-            </div>
             <LinkButton href="/catalogo" variant="glow" size="lg">
               + Nuevo diseño
             </LinkButton>
           </div>
         </header>
 
-        <div className="border-outline-variant mt-10 flex flex-col gap-4 border-y py-4 lg:flex-row lg:items-center lg:justify-between">
-          <div role="group" aria-label="Filtrar por estado" className="flex flex-wrap gap-1">
-            {FILTROS.map((f) => {
-              const activo = filtro === f.id;
-              return (
-                <button
-                  key={f.id}
-                  type="button"
-                  aria-pressed={activo}
-                  onClick={() => setFiltro(f.id)}
-                  className={`inline-flex items-center gap-2 border-b-2 px-3 py-2 text-sm font-semibold transition-colors ${
-                    activo
-                      ? "border-primary text-on-surface"
-                      : "text-on-surface-variant hover:text-on-surface border-transparent"
-                  }`}
-                >
-                  {f.label}
-                  <span
-                    className={`rounded-full px-2 py-0.5 font-mono text-[11px] ${
-                      activo ? "bg-primary/15 text-primary-fixed" : "bg-surface-high"
-                    }`}
-                  >
-                    {conteo(f.id)}
-                  </span>
-                </button>
-              );
-            })}
-          </div>
+        <div className="border-outline-variant mt-10 flex flex-col gap-4 border-y py-4 lg:flex-row lg:items-center lg:justify-end">
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
             <div className="relative sm:w-72">
               <label htmlFor={buscarId} className="sr-only">
@@ -193,7 +208,21 @@ export function MisDisenosView() {
           {visibles.length} {visibles.length === 1 ? "resultado" : "resultados"}
         </p>
 
-        {n === 0 ? (
+        {carga.estado === "cargando" ? (
+          <p role="status" className="text-on-surface-variant mt-12 text-center text-sm">
+            Cargando tus diseños…
+          </p>
+        ) : carga.estado === "error" ? (
+          <div className="border-outline-variant mt-8 flex flex-col items-center rounded-2xl border border-dashed px-6 py-16 text-center">
+            <h2 className="text-on-surface text-xl font-bold">No se pudieron cargar tus diseños</h2>
+            <p role="alert" className="text-error-fg mt-2 max-w-sm text-sm">
+              {carga.mensaje}
+            </p>
+            <Button variant="secondary" className="mt-6" onClick={recargar}>
+              Reintentar
+            </Button>
+          </div>
+        ) : n === 0 ? (
           <div className="border-outline-variant relative mt-8 flex flex-col items-center overflow-hidden rounded-2xl border border-dashed px-6 py-16 text-center">
             <div className="bg-dots absolute inset-0" aria-hidden="true" />
             <h2 className="text-on-surface relative text-2xl font-black uppercase tracking-tight">
@@ -210,10 +239,10 @@ export function MisDisenosView() {
           <div className="border-outline-variant mt-8 flex flex-col items-center rounded-2xl border border-dashed px-6 py-16 text-center">
             <h2 className="text-on-surface text-xl font-bold">Sin resultados</h2>
             <p className="text-on-surface-variant mt-2 max-w-sm text-sm">
-              Ningún diseño coincide con tu búsqueda o filtro.
+              Ningún diseño de esta página coincide con tu búsqueda.
             </p>
-            <Button variant="secondary" className="mt-6" onClick={limpiar}>
-              Limpiar filtros
+            <Button variant="secondary" className="mt-6" onClick={() => setQuery("")}>
+              Limpiar búsqueda
             </Button>
           </div>
         ) : (
@@ -222,7 +251,7 @@ export function MisDisenosView() {
               <Reveal as="li" key={d.id} delay={(i % 3) * 90}>
                 <DisenoCard
                   diseno={d}
-                  onDuplicar={duplicar}
+                  onDuplicar={(x) => void duplicar(x)}
                   onRenombrar={abrirRenombrar}
                   onEliminar={setAEliminar}
                   onExportar={() =>
@@ -255,7 +284,31 @@ export function MisDisenosView() {
           </ul>
         )}
 
-        {n > 0 && (
+        {carga.estado === "listo" && paginas > 1 && (
+          <nav aria-label="Paginación" className="mt-8 flex items-center justify-center gap-4">
+            <Button
+              variant="secondary"
+              size="sm"
+              disabled={pagina <= 1}
+              onClick={() => setPagina(pagina - 1)}
+            >
+              Anterior
+            </Button>
+            <span className="text-on-surface-variant font-mono text-xs">
+              Página {pagina} de {paginas}
+            </span>
+            <Button
+              variant="secondary"
+              size="sm"
+              disabled={pagina >= paginas}
+              onClick={() => setPagina(pagina + 1)}
+            >
+              Siguiente
+            </Button>
+          </nav>
+        )}
+
+        {carga.estado === "listo" && n > 0 && (
           <Reveal className="mt-12">
             <div className="bg-surface border-outline-variant gradient-border relative flex flex-col gap-6 overflow-hidden rounded-2xl border p-6 sm:p-8 md:flex-row md:items-center md:justify-between">
               <div className="bg-dots absolute inset-0 opacity-50" aria-hidden="true" />
@@ -272,7 +325,7 @@ export function MisDisenosView() {
                 variant="glow"
                 size="lg"
                 className="relative shrink-0"
-                onClick={() => disenos[0] && duplicar(disenos[0])}
+                onClick={() => disenos[0] && void duplicar(disenos[0])}
               >
                 Duplicar el último diseño
               </Button>
@@ -285,14 +338,14 @@ export function MisDisenosView() {
           onClose={() => setARenombrar(null)}
           title="Renombrar diseño"
         >
-          <form onSubmit={guardarNombre} className="space-y-4" noValidate>
+          <form onSubmit={(e) => void guardarNombre(e)} className="space-y-4" noValidate>
             <Input
               id="renombrar-nombre"
               label="Nombre del diseño"
               value={nombreNuevo}
               onChange={(e) => setNombreNuevo(e.target.value)}
               error={nombreNuevo.trim() ? undefined : "Escribe un nombre"}
-              maxLength={60}
+              maxLength={120}
               autoFocus
               className="text-base"
             />
@@ -300,7 +353,12 @@ export function MisDisenosView() {
               <Button variant="ghost" onClick={() => setARenombrar(null)}>
                 Cancelar
               </Button>
-              <Button variant="primary" type="submit" disabled={!nombreNuevo.trim()}>
+              <Button
+                variant="primary"
+                type="submit"
+                disabled={!nombreNuevo.trim()}
+                loading={ocupado}
+              >
                 Guardar nombre
               </Button>
             </div>
@@ -316,7 +374,7 @@ export function MisDisenosView() {
             <Button variant="ghost" onClick={() => setAEliminar(null)}>
               Cancelar
             </Button>
-            <Button variant="danger" onClick={eliminar}>
+            <Button variant="danger" onClick={() => void eliminar()} loading={ocupado}>
               Eliminar diseño
             </Button>
           </div>

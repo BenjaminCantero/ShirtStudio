@@ -1,9 +1,13 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
-import { useSession } from "@/app/providers";
+import { Button } from "@/components/ui/Button";
+import { LinkButton } from "@/components/ui/LinkButton";
 import { useToast } from "@/components/ui/Toast";
+import { ApiError, designsApi } from "@/lib/servicios/designs";
+import { disenoAKit, kitADiseno, plantillaDeKit } from "@/lib/disenoKit";
 import { plantillaPorSlug, type Plantilla } from "@/lib/plantillas";
+import type { DesignDto, KitDesign } from "@shirtstudio/shared";
 import { prepararLogo, validarLogo } from "@/lib/composicion/imagenes";
 import { BottomSheet } from "./BottomSheet";
 import { ControlsPanel, type LogoSlot, type Logos, type TabId } from "./ControlsPanel";
@@ -12,7 +16,8 @@ import { EditorViewer } from "./EditorViewer";
 import { InspectorPanel } from "./InspectorPanel";
 import { useReducedMotion } from "@/components/motion/useReducedMotion";
 import { TemplatePicker } from "./TemplatePicker";
-import { useDisenoEditor } from "./useDisenoEditor";
+import { useDisenoEditor, type Diseno } from "./useDisenoEditor";
+import { useDisenoRemoto } from "./useDisenoRemoto";
 
 const DESKTOP = "(min-width: 1024px)";
 
@@ -62,14 +67,36 @@ async function svgAPng(svg: SVGSVGElement): Promise<Blob> {
   }
 }
 
-function Editor({ plantilla }: { plantilla: Plantilla }) {
-  const editor = useDisenoEditor(plantilla);
-  const { session } = useSession();
+interface Inicial {
+  id: string;
+  nombre: string;
+  diseno: Diseno;
+}
+
+function Editor({
+  plantilla,
+  inicial,
+  onCreado,
+}: {
+  plantilla: Plantilla;
+  inicial?: Inicial;
+  onCreado: (id: string) => void;
+}) {
+  const editor = useDisenoEditor(plantilla, inicial?.diseno);
   const { toast } = useToast();
   const esEscritorio = useEsEscritorio();
   const visorRef = useRef<HTMLDivElement>(null);
-  const [nombreDiseno, setNombreDiseno] = useState(`${plantilla.nombre} (borrador)`);
-  const [avisoLogin, setAvisoLogin] = useState(false);
+  const [nombreDiseno, setNombreDiseno] = useState(
+    inicial?.nombre ?? `${plantilla.nombre} (borrador)`,
+  );
+  const [designId, setDesignId] = useState<string | null>(inicial?.id ?? null);
+  const [nombreGuardado, setNombreGuardado] = useState<string | null>(inicial?.nombre ?? null);
+  const [guardando, setGuardando] = useState(false);
+  // Candado síncrono: dos clics seguidos no lanzan dos guardados (el estado tarda un render).
+  const guardandoRef = useRef(false);
+  // Id del diseño nuevo, fijado desde el principio para que crear sea idempotente.
+  const [idNuevo] = useState(() => crypto.randomUUID());
+  const [errorGuardado, setErrorGuardado] = useState<string | null>(null);
   const [exportando, setExportando] = useState(false);
   const [logos, setLogos] = useState<Logos>({});
   const [tab, setTab] = useState<TabId>("color");
@@ -111,15 +138,62 @@ function Editor({ plantilla }: { plantilla: Plantilla }) {
     }
   }, []);
 
-  const guardar = () => {
-    if (!session.user) {
-      setAvisoLogin(true);
-      toast({ type: "info", message: "Inicia sesión para guardar en Mis diseños." });
-      return;
+  const nombreActual = nombreDiseno.trim() || `${plantilla.nombre} (borrador)`;
+  const sinGuardar = designId === null || !editor.guardado || nombreActual !== nombreGuardado;
+
+  // Avisa al cerrar o recargar con cambios pendientes.
+  // Un diseño nuevo sin tocar no avisa; en cuanto se edita (o se renombra) sí, aunque no se haya guardado nunca.
+  const hayCambios =
+    designId === null
+      ? editor.rev > 0 || nombreActual !== `${plantilla.nombre} (borrador)`
+      : sinGuardar;
+  useEffect(() => {
+    if (!hayCambios) return;
+    const aviso = (e: BeforeUnloadEvent) => e.preventDefault();
+    window.addEventListener("beforeunload", aviso);
+    return () => window.removeEventListener("beforeunload", aviso);
+  }, [hayCambios]);
+
+  const guardar = async () => {
+    if (guardandoRef.current) return;
+    guardandoRef.current = true;
+    // Revisión y nombre enviados: ediciones durante la petición siguen contando como pendientes.
+    const rev = editor.rev;
+    const nombre = nombreActual;
+    setGuardando(true);
+    setErrorGuardado(null);
+    try {
+      const datos = disenoAKit(editor.diseno, plantilla);
+      let guardado: DesignDto;
+      if (designId) guardado = await designsApi.update(designId, { nombre, datos });
+      else {
+        try {
+          guardado = await designsApi.create({ id: idNuevo, nombre, datos });
+        } catch (e) {
+          // 409: ese id ya se creó (reintento tras un corte): se actualiza en vez de duplicar.
+          if (!(e instanceof ApiError) || e.status !== 409) throw e;
+          guardado = await designsApi.update(idNuevo, { nombre, datos });
+        }
+      }
+      if (!designId) {
+        setDesignId(guardado.id);
+        onCreado(guardado.id);
+        const url = new URL(window.location.href);
+        url.searchParams.set("model", plantilla.slug);
+        url.searchParams.set("id", guardado.id);
+        window.history.replaceState(null, "", url);
+      }
+      editor.marcarGuardado(rev);
+      setNombreGuardado(nombre);
+      toast({ type: "success", message: "Diseño guardado en Mis diseños." });
+    } catch (e) {
+      const mensaje = e instanceof ApiError ? e.message : "No se pudo guardar el diseño.";
+      setErrorGuardado(mensaje);
+      toast({ type: "error", message: mensaje });
+    } finally {
+      guardandoRef.current = false;
+      setGuardando(false);
     }
-    // TODO (API): persistir el diseño (plantilla, colores, patrón, dorsal, logos).
-    editor.marcarGuardado();
-    toast({ type: "success", message: "Diseño guardado en Mis diseños." });
   };
 
   const exportarPng = async () => {
@@ -156,8 +230,6 @@ function Editor({ plantilla }: { plantilla: Plantilla }) {
     }
   };
 
-  const loginHref = `/iniciar-sesion?next=${encodeURIComponent(`/editor?model=${plantilla.slug}`)}`;
-
   const controles = (
     <ControlsPanel
       editor={editor}
@@ -173,10 +245,9 @@ function Editor({ plantilla }: { plantilla: Plantilla }) {
       plantilla={plantilla}
       diseno={editor.diseno}
       logos={logos}
-      haySesion={Boolean(session.user)}
-      avisoLogin={avisoLogin}
-      loginHref={loginHref}
-      onGuardar={guardar}
+      guardando={guardando}
+      errorGuardado={errorGuardado}
+      onGuardar={() => void guardar()}
       onExportPng={() => void exportarPng()}
       exportando={exportando}
     />
@@ -198,7 +269,8 @@ function Editor({ plantilla }: { plantilla: Plantilla }) {
       <EditorToolbar
         nombreDiseno={nombreDiseno}
         onNombreDiseno={setNombreDiseno}
-        guardado={editor.guardado}
+        guardado={!sinGuardar}
+        nuevo={designId === null}
         puedeDeshacer={editor.puedeDeshacer}
         puedeRehacer={editor.puedeRehacer}
         onUndo={editor.undo}
@@ -239,8 +311,73 @@ function Editor({ plantilla }: { plantilla: Plantilla }) {
   );
 }
 
-export function EditorWorkspace({ modelSlug }: { modelSlug?: string }) {
-  const plantilla = plantillaPorSlug(modelSlug);
+function EstadoCarga({ children }: { children: React.ReactNode }) {
+  return (
+    <div className="flex h-[calc(100dvh-var(--nav-h))] items-center justify-center px-6 text-center">
+      <div className="max-w-sm space-y-4">{children}</div>
+    </div>
+  );
+}
+
+export function EditorWorkspace({
+  modelSlug,
+  designId,
+}: {
+  modelSlug?: string;
+  designId?: string;
+}) {
+  // Diseño creado en esta sesión: ya está en memoria, no hay que volver a pedirlo al servidor.
+  const [creado, setCreado] = useState<string | null>(null);
+  const aCargar = designId && designId !== creado ? designId : null;
+  const remoto = useDisenoRemoto(aCargar);
+
+  if (remoto.estado === "cargando")
+    return (
+      <EstadoCarga>
+        <p role="status" className="text-on-surface-variant text-sm">
+          Cargando diseño…
+        </p>
+      </EstadoCarga>
+    );
+  if (remoto.estado === "error")
+    return (
+      <EstadoCarga>
+        <h1 className="text-on-surface text-xl font-black uppercase">No se pudo abrir el diseño</h1>
+        <p role="alert" className="text-error-fg text-sm">
+          {remoto.error}
+        </p>
+        <div className="flex justify-center gap-2">
+          <Button variant="secondary" onClick={remoto.reintentar}>
+            Reintentar
+          </Button>
+          <LinkButton href="/mis-disenos" variant="ghost">
+            Volver a Mis diseños
+          </LinkButton>
+        </div>
+      </EstadoCarga>
+    );
+
+  let kit: KitDesign | undefined;
+  let plantilla = plantillaPorSlug(modelSlug);
+  let inicial: Inicial | undefined;
+  if (remoto.estado === "listo") {
+    kit = remoto.dto.datos as KitDesign;
+    plantilla = plantillaDeKit(kit);
+    if (!plantilla)
+      return (
+        <EstadoCarga>
+          <p role="alert" className="text-error-fg text-sm">
+            Este diseño usa una plantilla que ya no está disponible.
+          </p>
+          <LinkButton href="/mis-disenos" variant="ghost">
+            Volver a Mis diseños
+          </LinkButton>
+        </EstadoCarga>
+      );
+    inicial = { id: remoto.dto.id, nombre: remoto.dto.nombre, diseno: kitADiseno(kit, plantilla) };
+  }
   if (!plantilla) return <TemplatePicker notFound={Boolean(modelSlug)} />;
-  return <Editor key={plantilla.slug} plantilla={plantilla} />;
+  return (
+    <Editor key={plantilla.slug} plantilla={plantilla} inicial={inicial} onCreado={setCreado} />
+  );
 }

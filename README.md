@@ -6,7 +6,52 @@
 pnpm install
 cp .env.example .env     # OBLIGATORIO antes de pnpm dev (sin él la api falla: "Faltan variables de entorno")
 pnpm stack:infra         # Postgres + RustFS
+pnpm --filter @shirtstudio/api db:migrate   # aplica migraciones (crea las tablas)
+pnpm --filter @shirtstudio/api db:seed      # crea el usuario de prueba
 pnpm dev
+```
+
+Web en `http://localhost:3000`, API en `http://localhost:3001`. Los scripts `db:*` leen `DATABASE_URL` de `.env`.
+
+## Persistencia de diseños (Prisma + PostgreSQL)
+
+La API (`apps/api`) guarda los diseños en PostgreSQL con Prisma 7 (`prisma/schema.prisma`: `User` y `Design`). El cliente se genera en `apps/api/src/generated/prisma` (no se versiona); `dev`, `build`, `test` y `typecheck` lo regeneran solos, o a mano con `pnpm --filter @shirtstudio/api db:generate`.
+
+| Paso                          | Comando                                                               |
+| ----------------------------- | --------------------------------------------------------------------- |
+| Levantar Postgres local       | `cp .env.example .env && pnpm stack:infra` (solo desarrollo)          |
+| Crear/aplicar migraciones     | `pnpm --filter @shirtstudio/api db:migrate` (desarrollo, interactivo) |
+| Aplicar migraciones sin crear | `pnpm --filter @shirtstudio/api db:deploy` (CI/despliegues)           |
+| Sembrar el usuario de prueba  | `pnpm --filter @shirtstudio/api db:seed` (idempotente)                |
+| Correr API y web              | `pnpm dev` (o `pnpm stack:up` para todo en Docker)                    |
+
+Las credenciales del `.env.example` son **solo de desarrollo local**, nunca reales. Si el puerto 5432 está ocupado, cambia `POSTGRES_HOST_PORT` y el puerto de `DATABASE_URL` a la vez.
+
+**Usuario de prueba.** Aún no hay autenticación. El usuario fijo es **opt-in**: sin `DEV_FIXED_USER=1` cada endpoint de diseños responde **401**, y con `NODE_ENV=production` la API **se niega a arrancar** si `DEV_FIXED_USER=1`. Activado, la API trata todas las peticiones como del usuario `DEV_USER_ID` / `DEV_USER_EMAIL` / `DEV_USER_NAME` (variables de `.env`, con valores por defecto). Toda la identidad pasa por `apps/api/src/auth/current-user.ts` (`DevUserGuard` + `@CurrentUser()`): para auth real se sustituye ese guard y nada más. El servicio ya filtra por dueño en cada consulta (un diseño ajeno responde 404).
+
+**Endurecimiento de la API.** `helmet` en todas las respuestas; rate limiting por IP con `@nestjs/throttler` (`RATE_LIMIT_MAX` peticiones cada `RATE_LIMIT_TTL_MS` ms, por defecto 120/60 s; `/health` exento, 429 al superarlo); CORS restringido a `CORS_ORIGIN` (origen exacto; `*` se rechaza y, vacío, no se emiten cabeceras CORS); los errores inesperados devuelven un 500 genérico y los del parser (413, JSON roto) un JSON sin stack trace ni detalles de Prisma. `POST` acepta un `id` (UUID) opcional generado por el cliente: un reintento o doble envío da 409 en vez de duplicar.
+
+**API REST `/api/v1/designs`** (JSON, cuerpo máx. `API_BODY_LIMIT`, 1 MB por defecto):
+
+| Método y ruta                | Descripción                                                         | Errores                             |
+| ---------------------------- | ------------------------------------------------------------------- | ----------------------------------- |
+| `GET /api/v1/designs`        | Lista paginada (`?page=1&limit=20`, máx. 50), más recientes primero | 400 parámetros inválidos            |
+| `GET /api/v1/designs/:id`    | Un diseño; migra `datos` a la versión actual al leer                | 400 id mal formado, 404             |
+| `POST /api/v1/designs`       | Crea. Cuerpo `{ nombre, datos, miniatura? }`                        | 400 forma, 413 tamaño, 422 contrato |
+| `PATCH /api/v1/designs/:id`  | Actualiza `nombre`, `datos` y/o `miniatura`                         | 400, 404, 413, 422                  |
+| `DELETE /api/v1/designs/:id` | Borra (204)                                                         | 400, 404                            |
+
+`datos` es un `KitDesign` de `@shirtstudio/shared` (v1 o v2). La API lo valida con `createKitDesignSchema` contra los metadatos de la plantilla que declara (`SEED_TEMPLATES` en shared), lo migra a v2 y guarda siempre v2 normalizado. 422 = el diseño incumple el contrato; 400 = la petición está mal formada.
+
+**Web.** "Guardar en Mis diseños" (editor) crea el diseño la primera vez y lo actualiza después (la URL pasa a `/editor?model=…&id=…`); el indicador de la barra muestra "Sin guardar" / "Cambios sin guardar" / "Guardado" y avisa al cerrar con cambios pendientes. "Mis diseños" lista desde la API (paginado, 12 por página), y "Abrir en el editor" carga el diseño con `/editor?id=…`. La URL de la API se configura con `NEXT_PUBLIC_API_URL`. No existía guardado local previo (no había `localStorage`), así que no hay respaldo sin conexión: sin red se muestra el error con "Reintentar".
+
+**Pruebas e2e de la API** (Postgres real; usan su propio usuario, no tocan los diseños de desarrollo, pero **usa una base de pruebas distinta** si no quieres mezclar tablas):
+
+```bash
+pnpm stack:infra
+pnpm --filter @shirtstudio/api db:deploy
+set -a; . ./.env; set +a
+pnpm --filter @shirtstudio/api test:e2e
 ```
 
 La api se reinicia al cambiar `apps/api/src` (nest) y al reconstruirse `packages/shared/dist` (`node --watch-path`, un solo watcher por causa).
@@ -37,11 +82,12 @@ curl localhost:3001/health   # {"status":"ok",...,"db":"ok","s3":"ok"}
 | Job (nombre del check)            | Qué ejecuta                                                                                                                    |
 | --------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
 | `lint / typecheck / test / build` | `pnpm format:check`, `lint`, `typecheck`, `test`, `build`                                                                      |
+| `api e2e (postgres)`              | Service `postgres:16` (credenciales efímeras solo de CI): `db:deploy`, `db:seed`, `test:e2e` de la API                         |
 | `gitleaks`                        | gitleaks 8.30.1 (binario fijado por versión y sha256) sobre todo el historial                                                  |
 | `pnpm audit (high)`               | `pnpm audit --audit-level=high` (falla con high/critical; las moderate de dev-tools transitivos no bloquean, revísalas a mano) |
 | `glb budget`                      | `check:glb` sobre `apps/web/public/models/tshirt.glb` **solo si el fichero existe**                                            |
 
-Tests: `shared` y `web` usan Vitest; `api` usa Jest (`pnpm test` corre ambos).
+Tests: `shared` y `web` usan Vitest; `api` usa Jest (`pnpm test` corre los unitarios; `test:e2e` necesita Postgres y corre en el job `api e2e (postgres)`). El job principal genera el cliente Prisma (`db:generate`) antes de lint/typecheck.
 
 ### Bloquear el merge (paso manual en GitHub)
 
@@ -50,7 +96,7 @@ El workflow por sí solo no bloquea nada: hay que marcar los checks como obligat
 1. Ejecuta el workflow al menos una vez (abre un PR) para que GitHub conozca los nombres de los checks.
 2. Settings > Branches > Add branch protection rule (o Rulesets) para `main`.
 3. Activa **Require a pull request before merging** y **Require status checks to pass before merging** (+ "Require branches to be up to date").
-4. Añade los checks: `lint / typecheck / test / build`, `gitleaks`, `pnpm audit (high)`, `glb budget`.
+4. Añade los checks: `lint / typecheck / test / build`, `api e2e (postgres)`, `gitleaks`, `pnpm audit (high)`, `glb budget`.
 5. Recomendado: **Do not allow bypassing the above settings**.
 
 ## Modelo GLB (RNF-REN-01, R-01)

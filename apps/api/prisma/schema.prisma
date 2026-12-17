@@ -1,0 +1,40 @@
+// Esquema de persistencia de ShirtStudio. Cliente generado en src/generated/prisma (no se versiona).
+
+generator client {
+  provider     = "prisma-client"
+  output       = "../src/generated/prisma"
+  moduleFormat = "cjs"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model User {
+  id        String   @id @default(uuid(7)) @db.Uuid
+  email     String   @unique
+  nombre    String
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+  designs   Design[]
+
+  @@map("users")
+}
+
+model Design {
+  id            String   @id @default(uuid(7)) @db.Uuid
+  userId        String   @map("user_id") @db.Uuid
+  nombre        String   @db.VarChar(120)
+  /// Versión del contrato de KitDesign con la que se escribió `datos` (1 o 2).
+  schemaVersion Int      @map("schema_version")
+  /// KitDesign serializado y validado con @shirtstudio/shared.
+  datos         Json
+  /// Miniatura opcional como data URL (PNG/JPEG/WebP) acotada por la API.
+  miniatura     String?
+  createdAt     DateTime @default(now()) @map("created_at")
+  updatedAt     DateTime @updatedAt @map("updated_at")
+  user          User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, updatedAt(sort: Desc)])
+  @@map("designs")
+}

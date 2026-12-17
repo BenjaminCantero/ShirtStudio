@@ -19,3 +19,6 @@ coverage/
 .DS_Store
 .idea/
 .vscode/
+
+# cliente Prisma generado
+apps/api/src/generated/

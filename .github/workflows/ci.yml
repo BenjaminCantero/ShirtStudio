@@ -38,11 +38,55 @@ jobs:
       - run: pnpm install --frozen-lockfile
       # lint y typecheck resuelven @shirtstudio/shared desde dist: hay que compilarlo antes.
       - run: pnpm --filter @shirtstudio/shared build
+      # El cliente Prisma se genera (no se versiona); lint y typecheck necesitan sus tipos.
+      - run: pnpm --filter @shirtstudio/api db:generate
       - run: pnpm format:check
       - run: pnpm lint
       - run: pnpm typecheck
       - run: pnpm test
       - run: pnpm build
+
+  # e2e de la API contra un Postgres real (service container). Credenciales solo de CI,
+  # efímeras y sin acceso a nada: el contenedor muere con el job.
+  api-e2e:
+    name: api e2e (postgres)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: ci
+          POSTGRES_PASSWORD: ci-only
+          POSTGRES_DB: shirtstudio_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U ci -d shirtstudio_test"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
+    env:
+      DATABASE_URL: postgresql://ci:ci-only@localhost:5432/shirtstudio_test
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter @shirtstudio/shared build
+      - name: Generar cliente Prisma
+        run: pnpm --filter @shirtstudio/api db:generate
+      - name: Aplicar migraciones
+        run: pnpm --filter @shirtstudio/api db:deploy
+      - name: Sembrar usuario de prueba
+        run: pnpm --filter @shirtstudio/api db:seed
+      - name: e2e de la API
+        run: pnpm --filter @shirtstudio/api test:e2e
 
   gitleaks:
     name: gitleaks

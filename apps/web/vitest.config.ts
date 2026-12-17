@@ -9,7 +9,12 @@ export default defineConfig({
     include: ["src/**/*.test.ts"],
     coverage: {
       provider: "v8",
-      include: ["src/stores/kitEditorStore.ts", "src/lib/kitSeeds.ts"],
+      include: [
+        "src/stores/kitEditorStore.ts",
+        "src/lib/kitSeeds.ts",
+        "src/lib/disenoKit.ts",
+        "src/lib/servicios/designs.ts",
+      ],
       thresholds: { lines: 70, statements: 70, functions: 70, branches: 70 },
     },
   },

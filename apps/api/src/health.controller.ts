@@ -1,4 +1,5 @@
 import { Controller, Get, ServiceUnavailableException } from "@nestjs/common";
+import { SkipThrottle } from "@nestjs/throttler";
 import { APP_NAME, type HealthResponse, type ServiceStatus } from "@shirtstudio/shared";
 import { DatabaseService } from "./db/database.service";
 import { StorageService } from "./storage/storage.service";
@@ -12,6 +13,7 @@ async function probe(fn: () => Promise<void>): Promise<ServiceStatus> {
   }
 }
 
+@SkipThrottle()
 @Controller("health")
 export class HealthController {
   constructor(

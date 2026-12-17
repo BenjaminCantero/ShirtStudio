@@ -1,69 +1,40 @@
+import type { DesignDto, KitDesign } from "@shirtstudio/shared";
 import type { KitPatron } from "@/components/kit/KitPreview";
+import { kitADiseno, plantillaDeKit } from "@/lib/disenoKit";
 import type { KitColores } from "@/lib/plantillas";
 
-export type EstadoDiseno = "borrador" | "finalizado";
-
+/** Diseño guardado, proyectado para las tarjetas de Mis diseños. */
 export interface Diseno {
   id: string;
   nombre: string;
   /** slug de PLANTILLAS */
   plantilla: string;
-  estado: EstadoDiseno;
   colores: KitColores;
   patron: KitPatron;
   numero: string;
+  /** Nombre en la espalda. */
   dorsal: string;
   /** Minutos transcurridos desde la última modificación. */
   hace: number;
 }
 
-/** TODO (API): reemplazar por los diseños guardados del usuario. */
-export const DISENOS_EJEMPLO: Diseno[] = [
-  {
-    id: "d1",
-    nombre: "Titular 2027",
-    plantilla: "conjunto-clasico",
-    estado: "borrador",
-    colores: { cuerpo: "#7c3aed", mangas: "#7c3aed", vivos: "#34d399", short: "#09090b" },
-    patron: "solido",
-    numero: "10",
-    dorsal: "CAPITÁN",
-    hace: 120,
-  },
-  {
-    id: "d2",
-    nombre: "Visitante rayado",
-    plantilla: "conjunto-franjas",
-    estado: "finalizado",
-    colores: { cuerpo: "#fafafa", mangas: "#1d4ed8", vivos: "#1d4ed8", short: "#1d4ed8" },
-    patron: "franjas",
-    numero: "9",
-    dorsal: "GOLEADOR",
-    hace: 60 * 24 * 3,
-  },
-  {
-    id: "d3",
-    nombre: "Tercera camiseta",
-    plantilla: "conjunto-bandas",
-    estado: "borrador",
-    colores: { cuerpo: "#09090b", mangas: "#f59e0b", vivos: "#fafafa", short: "#09090b" },
-    patron: "bandas",
-    numero: "7",
-    dorsal: "EXTREMO",
-    hace: 60 * 24 * 6,
-  },
-  {
-    id: "d4",
-    nombre: "Arquero invierno",
-    plantilla: "camiseta-manga-larga",
-    estado: "finalizado",
-    colores: { cuerpo: "#ea580c", mangas: "#09090b", vivos: "#09090b", short: "#09090b" },
-    patron: "hex",
-    numero: "1",
-    dorsal: "ARQUERO",
-    hace: 60 * 24 * 18,
-  },
-];
+/** Convierte lo que devuelve la API; null si la plantilla ya no existe en el catálogo. */
+export function disenoDeDto(dto: DesignDto, ahora = Date.now()): Diseno | null {
+  const kit = dto.datos as KitDesign;
+  const plantilla = plantillaDeKit(kit);
+  if (!plantilla) return null;
+  const d = kitADiseno(kit, plantilla);
+  return {
+    id: dto.id,
+    nombre: dto.nombre,
+    plantilla: plantilla.slug,
+    colores: d.colores,
+    patron: d.patron,
+    numero: d.numero,
+    dorsal: d.nombre,
+    hace: Math.max(0, Math.floor((ahora - new Date(dto.updatedAt).getTime()) / 60000)),
+  };
+}
 
 export function haceTexto(min: number): string {
   if (min < 1) return "Modificado hace un momento";

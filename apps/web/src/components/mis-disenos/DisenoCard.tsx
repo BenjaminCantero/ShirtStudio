@@ -22,7 +22,6 @@ const ITEM =
 export function DisenoCard({ diseno: d, onDuplicar, onRenombrar, onEliminar, onExportar }: Props) {
   const base = plantillaPorSlug(d.plantilla);
   const conShort = base?.tipo !== "camiseta";
-  const final = d.estado === "finalizado";
   const [menu, setMenu] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
 
@@ -57,12 +56,6 @@ export function DisenoCard({ diseno: d, onDuplicar, onRenombrar, onEliminar, onE
           style={{ backgroundColor: d.colores.cuerpo }}
         />
         <div className="bg-dots-primary absolute inset-0 opacity-40" aria-hidden="true" />
-
-        <div className="absolute left-3 top-3 z-10">
-          <Chip tone={final ? "tertiary" : "primary"} className="bg-surface-high/90 backdrop-blur">
-            {final ? "Finalizado" : "Borrador"}
-          </Chip>
-        </div>
 
         <div ref={menuRef} className="absolute right-3 top-3 z-20">
           <button
@@ -139,7 +132,7 @@ export function DisenoCard({ diseno: d, onDuplicar, onRenombrar, onEliminar, onE
             </Chip>
           </div>
           <p className="text-on-surface-variant mt-1 text-sm">
-            {final ? "Listo para exportar." : "En progreso: ábrelo y sigue ajustando."}
+            Guardado en tu cuenta: ábrelo y sigue ajustando.
           </p>
         </div>
 
@@ -150,17 +143,17 @@ export function DisenoCard({ diseno: d, onDuplicar, onRenombrar, onEliminar, onE
           <dd className="text-on-surface truncate text-right">{haceCorto(d.hace)}</dd>
           <dt className="text-on-surface-variant">Dorsal</dt>
           <dd className="text-on-surface truncate text-right">
-            {d.numero} · {d.dorsal}
+            {[d.numero, d.dorsal].filter(Boolean).join(" · ") || "—"}
           </dd>
         </dl>
 
         <div className="mt-auto flex flex-col gap-2">
           <LinkButton
-            href={`/editor?model=${d.plantilla}`}
-            variant={final ? "primary" : "glow"}
+            href={`/editor?id=${encodeURIComponent(d.id)}`}
+            variant="glow"
             className="w-full"
           >
-            {final ? "Abrir en editor" : "Continuar editando"}
+            Abrir en el editor
           </LinkButton>
           <div className="grid grid-cols-3 gap-2">
             <Button variant="secondary" size="sm" onClick={() => onDuplicar(d)}>
