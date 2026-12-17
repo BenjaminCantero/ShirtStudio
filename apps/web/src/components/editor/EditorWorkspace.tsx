@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/Button";
 import { LinkButton } from "@/components/ui/LinkButton";
 import { useToast } from "@/components/ui/Toast";
 import { ApiError, designsApi } from "@/lib/servicios/designs";
-import { disenoAKit, kitADiseno, plantillaDeKit } from "@/lib/disenoKit";
+import { plantillaDeKit } from "@/lib/kitPresentation";
 import { plantillaPorSlug, type Plantilla } from "@/lib/plantillas";
 import type { DesignDto, KitDesign } from "@shirtstudio/shared";
 import { prepararLogo, validarLogo } from "@/lib/composicion/imagenes";
@@ -16,7 +16,7 @@ import { EditorViewer } from "./EditorViewer";
 import { InspectorPanel } from "./InspectorPanel";
 import { useReducedMotion } from "@/components/motion/useReducedMotion";
 import { TemplatePicker } from "./TemplatePicker";
-import { useDisenoEditor, type Diseno } from "./useDisenoEditor";
+import { useDisenoEditor } from "./useDisenoEditor";
 import { useDisenoRemoto } from "./useDisenoRemoto";
 
 const DESKTOP = "(min-width: 1024px)";
@@ -70,7 +70,7 @@ async function svgAPng(svg: SVGSVGElement): Promise<Blob> {
 interface Inicial {
   id: string;
   nombre: string;
-  diseno: Diseno;
+  diseno: KitDesign;
 }
 
 function Editor({
@@ -145,7 +145,7 @@ function Editor({
   // Un diseño nuevo sin tocar no avisa; en cuanto se edita (o se renombra) sí, aunque no se haya guardado nunca.
   const hayCambios =
     designId === null
-      ? editor.rev > 0 || nombreActual !== `${plantilla.nombre} (borrador)`
+      ? editor.hayEdiciones || nombreActual !== `${plantilla.nombre} (borrador)`
       : sinGuardar;
   useEffect(() => {
     if (!hayCambios) return;
@@ -158,12 +158,12 @@ function Editor({
     if (guardandoRef.current) return;
     guardandoRef.current = true;
     // Revisión y nombre enviados: ediciones durante la petición siguen contando como pendientes.
-    const rev = editor.rev;
+    const snapshot = editor.snapshot;
     const nombre = nombreActual;
     setGuardando(true);
     setErrorGuardado(null);
     try {
-      const datos = disenoAKit(editor.diseno, plantilla);
+      const datos = editor.design;
       let guardado: DesignDto;
       if (designId) guardado = await designsApi.update(designId, { nombre, datos });
       else {
@@ -183,7 +183,7 @@ function Editor({
         url.searchParams.set("id", guardado.id);
         window.history.replaceState(null, "", url);
       }
-      editor.marcarGuardado(rev);
+      editor.marcarGuardado(snapshot);
       setNombreGuardado(nombre);
       toast({ type: "success", message: "Diseño guardado en Mis diseños." });
     } catch (e) {
@@ -243,7 +243,7 @@ function Editor({
   const inspector = (
     <InspectorPanel
       plantilla={plantilla}
-      diseno={editor.diseno}
+      appearance={editor.appearance}
       logos={logos}
       guardando={guardando}
       errorGuardado={errorGuardado}
@@ -282,6 +282,16 @@ function Editor({
         mostrarShort={editor.mostrarShort}
         onMostrarShort={editor.setMostrarShort}
       />
+      {editor.error && (
+        <p role="alert" className="text-error-fg px-4 py-2 text-sm">
+          {editor.error}
+        </p>
+      )}
+      {Object.keys(logos).length > 0 && (
+        <p role="status" className="text-on-surface-variant px-4 py-2 text-sm">
+          Los logos son una vista previa local: no se guardan y se perderán al recargar.
+        </p>
+      )}
       {esEscritorio ? (
         <div className="grid min-h-0 flex-1 grid-cols-[21rem_minmax(0,1fr)_20rem]">
           <aside
@@ -374,10 +384,15 @@ export function EditorWorkspace({
           </LinkButton>
         </EstadoCarga>
       );
-    inicial = { id: remoto.dto.id, nombre: remoto.dto.nombre, diseno: kitADiseno(kit, plantilla) };
+    inicial = { id: remoto.dto.id, nombre: remoto.dto.nombre, diseno: kit };
   }
   if (!plantilla) return <TemplatePicker notFound={Boolean(modelSlug)} />;
   return (
-    <Editor key={plantilla.slug} plantilla={plantilla} inicial={inicial} onCreado={setCreado} />
+    <Editor
+      key={`${plantilla.slug}:${inicial?.id ?? "nuevo"}`}
+      plantilla={plantilla}
+      inicial={inicial}
+      onCreado={setCreado}
+    />
   );
 }

@@ -60,7 +60,7 @@ interface EyeDropperCtor {
 
 function EstiloTexto({ editor }: { editor: DisenoEditor }) {
   const uid = useId();
-  const { diseno } = editor;
+  const { appearance: diseno } = editor;
   return (
     <fieldset className="bg-surface-lowest border-outline-variant flex flex-col gap-3 rounded-xl border p-3">
       <legend className="sr-only">Estilo del texto</legend>
@@ -383,7 +383,7 @@ export function ControlsPanel({
   onTab: (t: TabId) => void;
 }) {
   const uid = useId();
-  const { diseno } = editor;
+  const { appearance: diseno } = editor;
 
   function onKeyDown(e: KeyboardEvent<HTMLDivElement>) {
     const i = TABS.findIndex((t) => t.id === tab);
@@ -467,13 +467,14 @@ export function ControlsPanel({
               helper="El color del dorsal se ajusta solo para contrastar con el cuerpo."
             />
             <Input
+              disabled={plantilla.tipo === "short"}
               id={`${uid}-nombre`}
               label="Nombre (máx. 12 letras)"
               autoComplete="off"
               value={diseno.nombre}
               maxLength={12}
               className="font-mono uppercase"
-              onChange={(e) => editor.setNombre(e.target.value.slice(0, 12))}
+              onChange={(e) => editor.setNombre(Array.from(e.target.value).slice(0, 12).join(""))}
               helper={`${diseno.nombre.length}/12`}
             />
             <EstiloTexto editor={editor} />
@@ -494,10 +495,10 @@ export function ControlsPanel({
               logo={logos.sponsor}
               onChange={onLogo}
             />
-            {/* TODO (API): subir a almacenamiento y guardar la URL en el diseño. */}
+
             <p className="text-on-surface-variant text-xs">
-              Por ahora los archivos solo se previsualizan aquí. Aparecerán sobre la prenda con el
-              visor 3D.
+              Los logos solo se previsualizan durante esta sesión. No se guardan en Mis diseños y se
+              perderán al recargar la página.
             </p>
           </div>
         )}

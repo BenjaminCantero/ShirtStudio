@@ -6,13 +6,13 @@ export default defineConfig({
   oxc: { jsx: { runtime: "automatic" } },
   resolve: { alias: { "@": fileURLToPath(new URL("./src", import.meta.url)) } },
   test: {
-    include: ["src/**/*.test.ts"],
+    include: ["src/**/*.test.{ts,tsx}"],
     coverage: {
       provider: "v8",
       include: [
         "src/stores/kitEditorStore.ts",
         "src/lib/kitSeeds.ts",
-        "src/lib/disenoKit.ts",
+        "src/lib/kitPresentation.ts",
         "src/lib/servicios/designs.ts",
       ],
       thresholds: { lines: 70, statements: 70, functions: 70, branches: 70 },

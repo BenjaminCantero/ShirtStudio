@@ -1,4 +1,4 @@
-# Contrato compartido y store de kit — entrega 4
+# Contrato compartido y store de kit — editor integrado
 
 El contrato v2 de `@shirtstudio/shared` implementa §4.3 de la adenda. Se exportan
 los esquemas de color, transformación, siete variantes de capa, diseño y los
@@ -50,7 +50,7 @@ valida el resultado v2 antes de devolverlo; no realiza escrituras.
 
 `kitDesignFromPreset` convierte los presets previos con metadatos e IDs inyectados.
 `apps/web/src/lib/kitSeeds.ts` lo aplica a los siete presets actuales sin copiar
-sus valores ni conectar el catálogo actual al store. Cuerpo y short se convierten
+sus valores. El editor crea su documento inicial con el mismo generador y los metadatos compartidos. Cuerpo y short se convierten
 en bases independientes; mangas/vivos en regiones; patrón, nombre y dorsal en sus
 capas. El short de un conjunto no recibe dorsal automáticamente; el preset de
 short individual sí conserva el suyo. No se inventan escudos ni assets.
@@ -64,10 +64,9 @@ seeds no acreditan los requisitos de assets de §7.1.
 ## Uso del store
 
 `createKitEditorStore(initialDesign, template, options)` crea una instancia vanilla
-Zustand por editor. La UI futura puede consumirla con `useStore` de Zustand. Las
+Zustand por editor. `useDisenoEditor` la consume con `useStore` de Zustand. Las
 acciones validan el diseño completo antes de confirmarlo y lanzan errores Zod o
-errores de operación en español; la integración deberá mostrarlos en un mensaje
-accesible. Un rechazo no modifica diseño, historial ni redo.
+errores de operación en español; el editor los muestra en un `role="alert"`. Un rechazo no modifica diseño, historial ni redo.
 
 - `design` es el único estado persistible y el único seguido por zundo.
 - `view` contiene cámara, selección, zona activa y piezas ocultas del visor.
@@ -120,10 +119,9 @@ Trazabilidad: RF-CAP-01/02/03/04/06/07/09/10/11/13, RF-HIS-01/02/03,
 RNF-SEG-08 y RNF-MAN-03/06. RF-CAP-05/08/12 necesitan además geometría, recursos
 y/o validación de assets que corresponderán al compositor y API.
 
-**La integración del editor queda para un PR posterior**, coordinada con el visor
-R3F/composición 2D. `useDisenoEditor` permanece intacto. Faltan conectar controles,
-atajos y mensajes accesibles, validar el catálogo real y sus recursos, conectar
-persistencia NestJS/Prisma y verificar rendering y recorte reales.
+El editor está integrado con Zustand y zundo. Se mantienen el visor R3F, sus
+marcadores de zona, el fallback SVG, el panel móvil y la exportación. La validación
+de máscaras y recursos del catálogo sigue siendo independiente de esta integración.
 
 ## Persistencia (API + Prisma)
 
@@ -131,5 +129,83 @@ La persistencia remota está implementada en `apps/api` (`/api/v1/designs`, ver 
 
 - La API valida `datos` con `createKitDesignSchema(plantilla)`; los metadatos de plantilla vienen del catálogo seed compartido (`SEED_TEMPLATES`, `packages/shared/src/kitSeedTemplates.ts`), que sustituye a la copia local de `kitSeeds.ts`. Plantilla o versión desconocida → 422.
 - Se guarda siempre v2 normalizado. Al leer se aplica `migrateKitDesign` (v1 → v2) sin reescribir la fila.
-- `apps/web/src/lib/disenoKit.ts` convierte entre el estado plano del editor (`useDisenoEditor`) y `KitDesign`. **El editor aún no usa el store Zustand** (`kitEditorStore`): abrir un diseño carga el `Diseno` inicial del reducer del editor. Migrar la UI al store sigue pendiente.
-- Limitaciones del adaptador: no se persisten logos/sponsor (TODO previo de subida a almacenamiento) ni colores de piezas que la plantilla no tiene (p. ej. `short` en una camiseta); sin dorsal ni nombre no hay capa tipográfica y la fuente/contorno vuelven a sus valores por defecto.
+- Guardar y abrir usan `KitDesign` directamente. Se eliminaron el reducer local,
+  el tipo plano `Diseno` del editor y el adaptador bidireccional `disenoKit.ts`.
+  `kitPresentation.ts` contiene solo metadatos y un selector de lectura que deriva
+  los props del visor, los controles y las tarjetas. Esa apariencia nunca se
+  edita ni se envía a la API. Los UUID, orden, transformaciones y las capas que
+  los controles actuales no exponen se conservan al guardar.
+- Cada editor monta una instancia propia con su plantilla. Al abrir otro ID se
+  remonta el editor, incluso si comparte plantilla; no mezcla historiales.
+- Cámara y piezas ocultas usan `view` y no generan historial. Los botones y
+  Ctrl/Cmd+Z, Ctrl/Cmd+Shift+Z y Ctrl+Y llaman a zundo. Dentro de campos de texto
+  se conserva el deshacer nativo del navegador. El límite sigue siendo 100 pasos;
+  los cambios discretos de controles son pasos y los gestos de capas mantienen
+  `beginDrag`/`endDrag`.
+- `setEditorColor` cambia regiones vinculadas (ambas mangas/cuello/vivos) y
+  los colores asociados del patrón en una sola confirmación validada.
+- El estado de guardado compara la serialización del documento actual con la
+  instantánea enviada, no con la respuesta tardía. Editar durante una petición
+  deja cambios pendientes; undo hasta la instantánea guardada vuelve a limpio.
+  Se mantienen el candado síncrono contra doble clic, el UUID de creación fijo,
+  el reintento 409 mediante PATCH y el aviso `beforeunload`.
+
+## Contorno independiente del dorsal
+
+V2 incorpora la propiedad opcional `typography`:
+
+```json
+{
+  "font_id": "anton",
+  "outline_color": "#FACC15",
+  "outline_width": 0.005
+}
+```
+
+Es estado persistible y entra en zundo. `outline_color: null` significa automático;
+el grosor está limitado a 0–0,02 y la fuente debe pertenecer a la plantilla.
+`setTypography` confirma el estilo y actualiza fuente de nombre/dorsales y
+contorno de dorsales de forma atómica. Al añadir o recrear una capa deportiva
+se usa este estilo. Se conserva con solo nombre y también sin nombre ni dorsal.
+Los valores iniciales de diseños nuevos son Bebas Neue, contorno automático y 0,005.
+
+Los v2 previos sin `typography` siguen siendo válidos: `resolveKitTypography`
+lee el dorsal/nombre existentes y aplica valores por defecto solo si faltan.
+No se reescriben documentos al leer y no se cambia la versión de esquema ni SQL.
+La API valida y conserva la nueva propiedad tanto en POST como en PATCH/GET.
+
+Compatibilidad de actualización: desplegar primero la API con el shared ampliado
+(acepta documentos anteriores), y después la web. En esta tarea no se despliega.
+Para revertir la web se debe mantener la API ampliada: una API anterior rechaza
+el campo adicional en los documentos nuevos. No degradar el contrato de la API
+ni eliminar `typography` de datos guardados sin una migración y respaldo explícitos.
+
+## Logos: límite visible y plan pendiente
+
+Escudo y sponsor son previsualizaciones locales con URLs `blob:` revocadas al
+cambiar archivo o desmontar. No forman parte del documento, de zundo ni del
+resultado del guardado; se pierden al recargar. El tab Logos lo indica antes de
+subir y una nota visible sobre el editor lo repite mientras haya logos cargados,
+incluso después de guardar. No se suben archivos a S3/RustFS en este PR.
+
+El siguiente paso requiere un flujo de assets: crear un recurso del usuario,
+obtener una URL de subida prefirmada, validar/procesar MIME, dimensiones y tamaño,
+marcarlo `ready`, y crear una capa `escudo`/`image` con su `asset_id` estable y zona.
+La API debe verificar propiedad y estado del asset al guardar. El visor resolverá
+el ID a una URL temporal, sin persistir `blob:` ni URLs prefirmadas. Solo entonces
+los logos entrarán en undo/redo y en el aviso de cambios sin guardar; las subidas
+fallidas no deben generar capas confirmadas y requerirán limpieza de huérfanos.
+
+## Evidencia de integración
+
+- `EditorWorkspace.test.tsx` usa controles y guardado reales con transporte
+  simulado validado: edición, zundo, identidad de capas, recarga, contorno sin
+  dorsal/sin texto, recreación de dorsal, edición durante guardado y reintento 409.
+- `kitEditorStore.test.ts` prueba la atomicidad de mangas/patrón y estilo,
+  normalización, rechazo y undo/redo. `kitPresentation.test.ts` cubre el catálogo.
+- `apps/api/test/designs.e2e-spec.ts` verifica POST/GET/PATCH contra PostgreSQL real,
+  con estilo independiente sin dorsal y sin texto, y rechazo sin escritura parcial.
+- Verificación manual local con `DEV_FIXED_USER=1`: conjunto con franjas,
+  dorsal 10, nombre ÁLVAREZ, fuente Anton y contorno amarillo; deshacer/rehacer,
+  guardar, recargar y abrir desde Mis diseños. Capturas en
+  `/home/beeinx/.cache/shirtstudio-review/zustand-capturas/`.

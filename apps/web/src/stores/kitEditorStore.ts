@@ -2,6 +2,8 @@ import { createStore } from "zustand/vanilla";
 import { temporal } from "zundo";
 import {
   createKitDesignSchema,
+  resolveKitTypography,
+  type KitTypography,
   type KitDesign,
   type KitValidationContext,
   type Layer,
@@ -22,6 +24,8 @@ export interface KitEditorState {
   view: KitEditorView;
   drag: { layerId: string; preview: KitDesign } | null;
   setView: (patch: Partial<KitEditorView>) => void;
+  setEditorColor: (zone: "cuerpo" | "mangas" | "vivos" | "short", color: string) => void;
+  setTypography: (patch: Partial<KitTypography>) => void;
   setBaseColor: (pieceId: string, color: string) => void;
   setRegionColor: (pieceId: string, regionId: string, color: string) => void;
   setPattern: (
@@ -112,7 +116,8 @@ export function createKitEditorStore(
             .find((p) => p.id === pieceId)
             ?.zones.find((z) => z.id === zoneId);
           const transform = zone?.initial_placements[type];
-          const font_id = template.font_ids[0];
+          const style = resolveKitTypography(get().design);
+          const font_id = style.font_id;
           if (!transform || !font_id) throw new Error("Falta posición o fuente inicial deportiva");
           const common = {
             id: newId(),
@@ -128,7 +133,14 @@ export function createKitEditorStore(
             color: "#FFFFFF",
           };
           get().addLayer(
-            type === "nombre" ? { ...common, type } : { ...common, type, outline_width: 0 },
+            type === "nombre"
+              ? { ...common, type }
+              : {
+                  ...common,
+                  type,
+                  outline_width: style.outline_width,
+                  ...(style.outline_color ? { outline_color: style.outline_color } : {}),
+                },
           );
         };
         return {
@@ -136,6 +148,53 @@ export function createKitEditorStore(
           view: initialView(),
           drag: null,
           setView: (patch) => set({ view: { ...get().view, ...patch } }),
+          setEditorColor: (zone, color) => {
+            layers(
+              get().design.layers.map((layer) => {
+                if (layer.type === "color_base") {
+                  if (
+                    (zone === "cuerpo" && layer.piece_id === "camiseta") ||
+                    (zone === "short" && layer.piece_id === "short")
+                  )
+                    return { ...layer, color };
+                  const regions = { ...layer.regions };
+                  for (const key of Object.keys(regions)) {
+                    if (
+                      (zone === "mangas" && key.startsWith("manga")) ||
+                      (zone === "vivos" && !key.startsWith("manga"))
+                    )
+                      regions[key] = color;
+                  }
+                  return { ...layer, regions };
+                }
+                if (layer.type === "patron" && (zone === "mangas" || zone === "vivos"))
+                  return {
+                    ...layer,
+                    [zone === "mangas" ? "secondary_color" : "accent_color"]: color,
+                  };
+                return layer;
+              }),
+            );
+          },
+          setTypography: (patch) => {
+            const typography = { ...resolveKitTypography(get().design), ...patch };
+            commit({
+              ...get().design,
+              typography,
+              layers: get().design.layers.map((layer) => {
+                if (layer.type === "nombre") return { ...layer, font_id: typography.font_id };
+                if (layer.type !== "dorsal") return layer;
+                const next = {
+                  ...layer,
+                  font_id: typography.font_id,
+                  outline_width: typography.outline_width,
+                };
+                if (typography.outline_color) next.outline_color = typography.outline_color;
+                else delete next.outline_color;
+                return next;
+              }),
+            });
+          },
           setBaseColor: (pieceId, color) => get().editLayer(base(pieceId).id, { color }),
           setRegionColor: (pieceId, regionId, color) => {
             const layer = base(pieceId);

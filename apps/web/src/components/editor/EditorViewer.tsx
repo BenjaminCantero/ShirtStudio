@@ -80,7 +80,7 @@ export const EditorViewer = forwardRef<HTMLDivElement, EditorViewerProps>(functi
   const [zoom, setZoom] = useState(100);
   const [vistaSel, setVistaSel] = useState<VistaId>("frente");
   const [webglOk, setWebglOk] = useState(true);
-  const { diseno } = editor;
+  const { appearance: diseno } = editor;
   const auto = autoGiro && !reduced;
 
   const rotRef = useRef<HTMLDivElement>(null);

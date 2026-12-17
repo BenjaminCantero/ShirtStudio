@@ -91,6 +91,43 @@ describe("API /api/v1/designs (e2e, Postgres real)", () => {
     await request(http()).delete(`${BASE}/${id}`).expect(404);
   });
 
+  it("conserva KitDesign completo y contorno sin dorsal en POST, GET y PATCH", async () => {
+    const datos = {
+      ...validDesign({ numero: "", nombre: "ÁLVAREZ" }),
+      typography: {
+        font_id: "anton",
+        outline_color: "#FACC15",
+        outline_width: 0.012,
+      },
+    };
+    const created = await request(http())
+      .post(BASE)
+      .send({ nombre: "Sin dorsal", datos })
+      .expect(201);
+    const id = created.body.id as string;
+    const got = await request(http()).get(`${BASE}/${id}`).expect(200);
+    expect(got.body.datos).toEqual(datos);
+    expect(got.body.datos.layers.some((l: { type: string }) => l.type === "dorsal")).toBe(false);
+    const empty = { ...datos, layers: datos.layers.filter((l) => l.type !== "nombre") };
+    await request(http()).patch(`${BASE}/${id}`).send({ datos: empty }).expect(200);
+    const reloaded = await request(http()).get(`${BASE}/${id}`).expect(200);
+    expect(reloaded.body.datos).toEqual(empty);
+    await request(http())
+      .patch(`${BASE}/${id}`)
+      .send({
+        datos: {
+          ...empty,
+          typography: {
+            ...empty.typography,
+            font_id: "fuente-no-permitida",
+          },
+        },
+      })
+      .expect(422);
+    const unchanged = await request(http()).get(`${BASE}/${id}`).expect(200);
+    expect(unchanged.body.datos).toEqual(empty);
+  });
+
   it("lista paginado y ordenado por última modificación", async () => {
     await prisma.design.deleteMany({ where: { userId: env.devUser.id } });
     for (const n of ["A", "B", "C"])

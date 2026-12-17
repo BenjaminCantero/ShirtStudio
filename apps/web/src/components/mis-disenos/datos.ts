@@ -1,6 +1,6 @@
 import type { DesignDto, KitDesign } from "@shirtstudio/shared";
 import type { KitPatron } from "@/components/kit/KitPreview";
-import { kitADiseno, plantillaDeKit } from "@/lib/disenoKit";
+import { selectKitAppearance, plantillaDeKit } from "@/lib/kitPresentation";
 import type { KitColores } from "@/lib/plantillas";
 
 /** Diseño guardado, proyectado para las tarjetas de Mis diseños. */
@@ -23,7 +23,7 @@ export function disenoDeDto(dto: DesignDto, ahora = Date.now()): Diseno | null {
   const kit = dto.datos as KitDesign;
   const plantilla = plantillaDeKit(kit);
   if (!plantilla) return null;
-  const d = kitADiseno(kit, plantilla);
+  const d = selectKitAppearance(kit, plantilla);
   return {
     id: dto.id,
     nombre: dto.nombre,

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   HexColor,
+  resolveKitTypography,
   LayerSchema,
   TemplateMetadataSchema,
   TransformSchema,
@@ -546,5 +547,56 @@ describe("Conversión de presets", () => {
     expect(() => kitDesignFromPreset({ ...preset, nombre: "" }, noName, uuid)).toThrow(
       "posición inicial del dorsal",
     );
+  });
+});
+
+describe("Estilo tipográfico v2 compatible", () => {
+  it("acepta v2 anterior y conserva estilo independiente sin capas de texto", () => {
+    const template = metadata();
+    const old = design(template);
+    expect(createKitDesignSchema(template).parse(old)).not.toHaveProperty("typography");
+    const current = createKitDesignSchema(template).parse({
+      ...old,
+      typography: {
+        font_id: "anton",
+        outline_color: "#abcdef",
+        outline_width: 0.012,
+      },
+    });
+    expect(resolveKitTypography(current)).toEqual({
+      font_id: "anton",
+      outline_color: "#ABCDEF",
+      outline_width: 0.012,
+    });
+    expect(
+      resolveKitTypography({ ...old, layers: old.layers.filter((l) => l.type === "color_base") }),
+    ).toEqual({
+      font_id: "bebas-neue",
+      outline_color: null,
+      outline_width: 0.005,
+    });
+  });
+  it("rechaza fuente ajena y grosor fuera del contrato", () => {
+    const template = metadata();
+    for (const patch of [
+      { font_id: "ajena" },
+      { outline_width: -0.001 },
+      { outline_width: 0.021 },
+      { outline_color: "red" },
+    ])
+      expect(
+        validateKitDesign(
+          {
+            ...design(template),
+            typography: {
+              font_id: "anton",
+              outline_color: null,
+              outline_width: 0.005,
+              ...patch,
+            },
+          },
+          template,
+        ).success,
+      ).toBe(false);
   });
 });

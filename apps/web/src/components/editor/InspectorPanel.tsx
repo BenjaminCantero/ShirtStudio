@@ -7,7 +7,7 @@ import type { Plantilla } from "@/lib/plantillas";
 import type { Logos } from "./ControlsPanel";
 import { LayersPanel, type Layer } from "./LayersPanel";
 import { Ico } from "./icons";
-import type { Diseno } from "./useDisenoEditor";
+import type { KitAppearance } from "@/lib/kitPresentation";
 
 const TIPO = { conjunto: "Conjunto", camiseta: "Camiseta", short: "Short" } as const;
 const CUELLO = { redondo: "Redondo", v: "En V", polo: "Polo" } as const;
@@ -35,7 +35,7 @@ function Seccion({ titulo, children }: { titulo: string; children: React.ReactNo
 
 export function InspectorPanel({
   plantilla,
-  diseno,
+  appearance: diseno,
   logos,
   guardando,
   errorGuardado,
@@ -44,7 +44,7 @@ export function InspectorPanel({
   exportando,
 }: {
   plantilla: Plantilla;
-  diseno: Diseno;
+  appearance: KitAppearance;
   logos: Logos;
   guardando: boolean;
   errorGuardado: string | null;
