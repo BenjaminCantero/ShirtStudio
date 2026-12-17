@@ -151,6 +151,8 @@ for (const file of ["tshirt.glb", "short.glb"]) {
   const names: string[] = [];
   const density: number[] = [];
   const physicalFaces: Vec3[][] = [];
+  let sideUvCount = 0;
+  let sideUvError = 0;
   for (const node of doc.getRoot().listNodes()) {
     const mesh = node.getMesh();
     if (!mesh) continue;
@@ -171,6 +173,17 @@ for (const file of ["tshirt.glb", "short.glb"]) {
       };
       for (let i = 0; i < pos.getCount(); i++) {
         const p = world(i);
+        if (node.getName() === "Short" && Math.abs(p[2]!) < 0.0001 && Math.abs(p[0]!) > 0.2) {
+          // El cosido exterior debe conservar U a cualquier altura: evita el
+          // retorno de líneas UV que aparentaba una ranura en la cuadrícula.
+          const u = uv.getElement<Point>(i, [0, 0])[0];
+          const error = Math.min(
+            ...[0.034, 0.466, 0.534, 0.966].map((limit) => Math.abs(u - limit)),
+          );
+          assert(error < 0.0002, "El límite UV del costado del short varía con la altura");
+          sideUvCount++;
+          sideUvError = Math.max(sideUvError, error);
+        }
         for (let k = 0; k < 3; k++) {
           min[k] = Math.min(min[k]!, p[k]!);
           max[k] = Math.max(max[k]!, p[k]!);
@@ -238,9 +251,10 @@ for (const file of ["tshirt.glb", "short.glb"]) {
       .some((e) => e.extensionName === "EXT_meshopt_compression"),
   );
   assert(density.length > 0, "No hay triángulos dentro del área imprimible");
+  if (file === "short.glb") assert(sideUvCount > 0, "No se verificó el límite UV del costado");
   assert(
     Math.min(...density) >= 2048 * 0.6 * 0.95 && Math.max(...density) <= 2048 * 0.6 * 1.05,
-    "Densidad imprimible fuera de ±5 % de 1228,8 px/m",
+    `Densidad imprimible fuera de ±5 % de 1228,8 px/m: ${Math.min(...density)}–${Math.max(...density)}`,
   );
   reports.push({
     archivo: path,
@@ -254,6 +268,9 @@ for (const file of ["tshirt.glb", "short.glb"]) {
     max,
     ...checkOverlap(triangles),
     ...checkOpenings(physicalFaces, file === "tshirt.glb" ? 4 : 3),
+    ...(file === "short.glb"
+      ? { costadoUv: { vertices: sideUvCount, errorMaximo: sideUvError } }
+      : {}),
     ...(density.length
       ? { densidadImprimiblePxMetro: [Math.min(...density), Math.max(...density)] }
       : {}),

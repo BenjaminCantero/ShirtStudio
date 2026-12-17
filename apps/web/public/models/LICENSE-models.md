@@ -20,7 +20,7 @@ Los hashes corresponden a los GLB **después** de meshopt, no a la exportación 
 | Archivo      | Triángulos | Bytes       | SHA256                                                             |
 | ------------ | ---------- | ----------- | ------------------------------------------------------------------ |
 | `tshirt.glb` | 15.540     | 91.100      | `8eddbab38bf0f2520dc284cbe153df29d8333c83dba79870ff6637d741db7af4` |
-| `short.glb`  | 8.750      | 48.720      | `f31d7cd508c7fd261b2c0cd4c6a48a8f4819464dfb84490e288b58417d3b75c6` |
-| **Total**    | **24.290** | **139.820** | —                                                                  |
+| `short.glb`  | 8.750      | 48.848      | `7c7928d92d1a6ebfe5ae8c15b3680a46ac23e1d035dbf77e08830b0e2031177c` |
+| **Total**    | **24.290** | **139.948** | —                                                                  |
 
 `packages/assets/src/verify-kit.ts` recalcula presupuesto, hashes, cajas de montaje y solapamientos UV sobre los archivos finales.

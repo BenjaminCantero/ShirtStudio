@@ -284,6 +284,18 @@ def volume_panels(outlines, relief, shirt=True):
                     blend = max(0, min(1, (z - 0.265) / 0.10))
                     blend = blend * blend * (3 - 2 * blend)
                     developed = leg_uv * (1 - blend) + hip_uv * blend
+                    # Un mismo límite U para todo el cosido lateral. Sin esta
+                    # normalización, el perímetro variable hacía regresar líneas
+                    # de la cuadrícula sobre la costura, aparentando una ranura
+                    # aunque la malla ya estuviese cerrada. No cambia posiciones.
+                    outer_leg = 2 * ellipse_arc(radius, radius, 0.100) + 0.012
+                    outer_hip = ellipse_arc(width, width, 0.119)
+                    outer_arc = outer_leg * (1 - blend) + outer_hip * blend
+                    developed *= 0.360 / outer_arc
+                    # El contorno CDT interpola segmentos de 10 mm; cerrar la
+                    # diferencia submilimétrica respecto del perfil cúbico.
+                    if abs(abs(x) - width) < 0.0002:
+                        developed = math.copysign(0.360, x)
                     u, v = (0.75 if back else 0.25) - sign * developed * SCALE, 0.12 + (z - 0.05) * SCALE
                     name = "Short"
                 uv.append((u, v))
@@ -433,7 +445,7 @@ def write_metadata(shirt, shorts, folder):
             zones.append(zone)
         svg.append("</svg>")
         (folder / f"{piece}-mascara.svg").write_text("\n".join(svg) + "\n")
-    metadata = {"version": 2, "unidad": "metros", "eje_vertical": "Y", "frente": "+Z",
+    metadata = {"version": 3, "unidad": "metros", "eje_vertical": "Y", "frente": "+Z",
                 "canvas_px": [2048, 2048], "coordenadas_uv": "glTF: (0,0) arriba izquierda",
                 "escala_uv_por_metro": SCALE, "montaje": "Ambas piezas: transformación identidad",
                 "zonas": zones,
@@ -485,10 +497,17 @@ def evidence(shirt, shorts, folder):
     camera.rotation_euler = (Vector((0, 0, 1.13)) - camera.location).to_track_quat("-Z", "Y").to_euler()
     scene.render.filepath = str(folder / "kit-cuello.png")
     bpy.ops.render.render(write_still=True)
+    camera.location = (3, 0, 0.205)
+    camera.data.ortho_scale = 0.34
+    camera.rotation_euler = (Vector((0, 0, 0.205)) - camera.location).to_track_quat("-Z", "Y").to_euler()
+    scene.render.filepath = str(folder / "short-costado.png")
+    bpy.ops.render.render(write_still=True)
     for obj in shirt + shorts:
         mat = obj.data.materials[0]
         mix = next(node for node in mat.node_tree.nodes if node.type == "MIX")
         mat.node_tree.links.new(mix.outputs[2], mat.node_tree.nodes.get("Principled BSDF").inputs["Base Color"])
+    scene.render.filepath = str(folder / "short-costado-solido.png")
+    bpy.ops.render.render(write_still=True)
     camera.location = (2.4, -3, 1.30)
     camera.data.ortho_scale = 1.42
     camera.rotation_euler = (Vector((0, 0, 0.63)) - camera.location).to_track_quat("-Z", "Y").to_euler()

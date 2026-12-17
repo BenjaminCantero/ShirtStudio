@@ -5,8 +5,8 @@ El kit estático inicial entrega `apps/web/public/models/tshirt.glb` y `short.gl
 | Pieza        | Triángulos | Bytes       |
 | ------------ | ---------- | ----------- |
 | Camiseta     | 15.540     | 91.100      |
-| Short        | 8.750      | 48.720      |
-| **Conjunto** | **24.290** | **139.820** |
+| Short        | 8.750      | 48.848      |
+| **Conjunto** | **24.290** | **139.948** |
 
 El total cumple RNF-REN-01 de la adenda incluso usando 2 MB decimales (2.000.000 bytes), además del límite de 2 MiB del check existente. Los GLB usan `EXT_meshopt_compression` y `KHR_mesh_quantization`; el futuro GLTFLoader debe configurar MeshoptDecoder. No se modifica el visor en esta entrega.
 
@@ -45,6 +45,8 @@ El desarrollo por longitud de arco de las secciones del torso y las perneras usa
 
 `kit-atlas.json` identifica zonas, mallas/materiales, coordenadas y rectángulos imprimibles conservadores: 340 × 360 mm en cada cara del torso y 120 × 130 mm en cada pierna/cara del short. Los SVG `camiseta-mascara.svg` y `short-mascara.svg` contienen máscaras decorables blancas sobre fondo transparente, con un `path` por malla (su `id` coincide con el nombre). Seleccionar ese path para componer una zona; el fragmento `#Front` del JSON identifica el elemento, no impone que el cargador SVG recorte automáticamente el documento. Rasterizar a 2048 × 2048 y aplicar un margen interior de 1 px cubre la cuantización UV de meshopt. Las áreas imprimibles son subconjuntos de estas máscaras; no incluyen costuras ni huecos.
 
+En el short, el arco horizontal se normaliza por fila a un semiperímetro de referencia de 360 mm. Así los cuatro límites U del cosido exterior permanecen en 0,034 / 0,466 / 0,534 / 0,966 a cualquier altura. La cuadrícula anterior dibujaba una lente estrecha al retornar sobre el costado y parecía una ranura; la comparación con material sólido y la topología confirmaron que la superficie estaba cerrada. Esta corrección cambia solo UV del short: sus posiciones y normales coinciden con v2, y la camiseta es idéntica byte por byte. El verificador comprueba también esos límites UV para detectar una regresión.
+
 Son metadatos geométricos iniciales: falta la aprobación visual de catálogo y el seed completo de plantilla con fuentes, paleta, presets y capas. No se declara cerrado §7.1 de la adenda por añadir solamente los modelos.
 
 ## Verificación y capturas
@@ -58,7 +60,7 @@ pnpm --filter @shirtstudio/assets test
 
 La camiseta pasa `check:glb` tal cual. El short cumple bytes y triángulos, pero el mismo check falla porque exige primitivas llamadas frente/espalda: Short tiene una sola malla/material, como permite la adenda. No se altera ese check ni se añaden nombres ficticios. `verify-kit.ts` decodifica ambos GLB finales y comprueba el **presupuesto conjunto**, materiales por zona, UV en 0..1, ausencia de triángulos UV degenerados, intersecciones de área entre todos los triángulos UV, orientación del torso, separación de las cajas físicas y topología tras soldar costuras a 0,1 mm. Debe haber exactamente cuatro bucles de abertura en camiseta (cabeza, dos puños y bajo) y tres en short (cintura y dos perneras), sin aristas no manifold ni costuras rotas.
 
-Resultado: cero solapamientos UV; densidad medida del torso imprimible tras cuantizar: **1.179,87–1.262,38 px/m** en camiseta y **1.193,55–1.261,90 px/m** en short, dentro de ±5 % de la escala nominal de 1.228,8 px/m. Los rectángulos del short se sitúan en los muslos, fuera de la transición de entrepierna. La orientación usa el desarrollo del arco horizontal: origen U 0,23 en Front y 0,75 en Back; V conserva la escala física vertical. Las regiones imprimibles excluyen costuras y cuello. No se promete continuidad de patrón entre islas.
+Resultado: cero solapamientos UV; densidad medida del torso imprimible tras cuantizar: **1.179,87–1.262,38 px/m** en camiseta y **1.173,21–1.268,43 px/m** en short, dentro de ±5 % de la escala nominal de 1.228,8 px/m. Los rectángulos del short se sitúan en los muslos, fuera de la transición de entrepierna. La orientación usa el desarrollo del arco horizontal: origen U 0,23 en Front y 0,75 en Back; V conserva la escala física vertical. Las regiones imprimibles excluyen costuras y cuello. No se promete continuidad de patrón entre islas.
 
 Para regenerar evidencia se necesita Python 3 con Pillow y una fuente accesible por fontconfig, o `KIT_FONT=/ruta/fuente.ttf`. Los GLB de producción no contienen las texturas de prueba.
 
@@ -71,6 +73,6 @@ rsvg-convert /tmp/glb-capturas/uv-short.svg -o /tmp/glb-capturas/uv-short.png
 
 Ejecutar este bloque antes de borrar `kit_tmp`. El script vuelve a exportar GLB sin comprimir: después hay que repetir optimización y verificación. `rsvg-convert` es opcional; los layouts SVG ya son imágenes vectoriales completas.
 
-Evidencia de esta entrega, fuera del repositorio: `/tmp/shirtstudio-review.VgTh/glb-capturas/v2/`. Contiene `kit-frente.png`, `kit-espalda.png`, `kit-perfil.png`, `kit-tres-cuartos.png`, `kit-cuello.png`, `kit-solido-tres-cuartos.png`, `uv-camiseta.svg/png`, `uv-short.svg/png`, texturas de cuadrícula con **FRENTE/ESPALDA**, flechas y etiquetas de cada pierna, y los informes `verificacion.json` (GLB finales) y `topologia.json` (malla Blender). La vista ampliada de cuello y la vista sólida permiten revisar la geometría además de la cuadrícula. Los renders headless usan la misma geometría previa a meshopt; la orientación y ausencia de solapamientos se verifican además sobre los GLB comprimidos. La retícula del torso y las etiquetas se leen sin reflejo; las discontinuidades visibles en mangas/costuras se mantienen fuera del área imprimible.
+Evidencia de esta entrega, fuera del repositorio: `/tmp/shirtstudio-review.VgTh/glb-capturas/v3/`. Contiene `kit-frente.png`, `kit-espalda.png`, `kit-perfil.png`, `kit-tres-cuartos.png`, `kit-cuello.png`, `kit-solido-tres-cuartos.png`, `short-costado.png`, `short-costado-solido.png`, `uv-camiseta.svg/png`, `uv-short.svg/png`, texturas de cuadrícula con **FRENTE/ESPALDA**, flechas y etiquetas de cada pierna, y los informes `verificacion.json` (GLB finales) y `topologia.json` (malla Blender). La vista ampliada de cuello y la vista sólida permiten revisar la geometría además de la cuadrícula. Los renders headless usan la misma geometría previa a meshopt; la orientación y ausencia de solapamientos se verifican además sobre los GLB comprimidos. La retícula del torso y las etiquetas se leen sin reflejo; las discontinuidades visibles en mangas/costuras se mantienen fuera del área imprimible.
 
 Esta verificación de assets no mide FPS, carga móvil, persistencia ni comportamiento del futuro editor R3F. El acabado es una base simple para PoC, no una simulación de tela o un patrón industrial.
