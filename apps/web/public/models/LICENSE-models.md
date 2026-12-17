@@ -17,10 +17,10 @@ ShirtStudio dedica sus aportes a estos modelos, las máscaras y los metadatos de
 
 Los hashes corresponden a los GLB **después** de meshopt, no a la exportación intermedia de Blender.
 
-| Archivo      | Triángulos | Bytes      | SHA256                                                             |
-| ------------ | ---------- | ---------- | ------------------------------------------------------------------ |
-| `tshirt.glb` | 3.678      | 31.328     | `213c3060538bf95435a79a581249399e26feb89575e43915f7bebe67f71259b9` |
-| `short.glb`  | 2.050      | 16.968     | `f7f66408f5b51f2f4768c544655bc2be8874a784b4ed93f716ccca314dbbd123` |
-| **Total**    | **5.728**  | **48.296** | —                                                                  |
+| Archivo      | Triángulos | Bytes       | SHA256                                                             |
+| ------------ | ---------- | ----------- | ------------------------------------------------------------------ |
+| `tshirt.glb` | 15.540     | 91.100      | `8eddbab38bf0f2520dc284cbe153df29d8333c83dba79870ff6637d741db7af4` |
+| `short.glb`  | 8.750      | 48.720      | `f31d7cd508c7fd261b2c0cd4c6a48a8f4819464dfb84490e288b58417d3b75c6` |
+| **Total**    | **24.290** | **139.820** | —                                                                  |
 
 `packages/assets/src/verify-kit.ts` recalcula presupuesto, hashes, cajas de montaje y solapamientos UV sobre los archivos finales.

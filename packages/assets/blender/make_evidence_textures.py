@@ -33,15 +33,15 @@ def main():
             draw.rectangle((box[0] - 12, box[1] - 10, box[2] + 12, box[3] + 10), fill="white")
             draw.text(center, text, font=font, fill="#142a40", anchor="mm")
         if piece == "camiseta":
-            label(0.20, 0.78, "FRENTE")
-            label(0.72, 0.78, "ESPALDA")
-            label(0.20, 0.68, "07 →")
-            label(0.72, 0.68, "07 →")
+            label(0.23, 0.78, "FRENTE")
+            label(0.75, 0.78, "ESPALDA")
+            label(0.23, 0.68, "07 →")
+            label(0.75, 0.68, "07 →")
         else:
-            label(0.17, 0.25, "DER →")
-            label(0.33, 0.25, "IZQ →")
-            label(0.67, 0.25, "IZQ →")
-            label(0.83, 0.25, "DER →")
+            label(0.17, 0.20, "DER →")
+            label(0.33, 0.20, "IZQ →")
+            label(0.67, 0.20, "IZQ →")
+            label(0.83, 0.20, "DER →")
         draw.text((30, 2010), "Cuadrícula: 64 px = 52,08 mm · atlas 2048 px · 0,60 UV/m", font=small, fill="#142a40")
         image.save(folder / f"prueba-{piece}.png")
 

@@ -8,6 +8,76 @@ import { countTriangles, readGlb } from "./glb-check.ts";
 
 type Point = [number, number];
 type Triangle = [Point, Point, Point];
+type Vec3 = [number, number, number];
+function checkOpenings(faces: Vec3[][], expected: number) {
+  // Las mallas se cuantizan por separado: soldadura geométrica de 0,1 mm.
+  const vertices: Vec3[] = [];
+  const cells = new Map<string, number[]>();
+  const edges = new Map<string, number>();
+  const weld = (point: Vec3) => {
+    const cell = point.map((v) => Math.floor(v * 10000));
+    for (let x = -1; x <= 1; x++)
+      for (let y = -1; y <= 1; y++)
+        for (let z = -1; z <= 1; z++) {
+          const list = cells.get(`${cell[0]! + x},${cell[1]! + y},${cell[2]! + z}`) ?? [];
+          for (const id of list) {
+            const other = vertices[id]!;
+            if (Math.hypot(...point.map((v, k) => v - other[k]!)) < 0.0001) return id;
+          }
+        }
+    const id = vertices.length;
+    vertices.push(point);
+    const key = cell.join(",");
+    const list = cells.get(key) ?? [];
+    list.push(id);
+    cells.set(key, list);
+    return id;
+  };
+  for (const face of faces) {
+    const ids = face.map(weld);
+    assert.equal(new Set(ids).size, 3, "Triángulo físico degenerado tras cuantizar");
+    for (let i = 0; i < 3; i++) {
+      const a = ids[i]!,
+        b = ids[(i + 1) % 3]!;
+      const key = a < b ? `${a},${b}` : `${b},${a}`;
+      edges.set(key, (edges.get(key) ?? 0) + 1);
+    }
+  }
+  const boundary = new Map<number, Set<number>>();
+  for (const [key, count] of edges) {
+    assert(count <= 2, "Arista física no manifold");
+    if (count !== 1) continue;
+    const [a, b] = key.split(",").map(Number) as [number, number];
+    for (const [u, v] of [
+      [a, b],
+      [b, a],
+    ]) {
+      const list = boundary.get(u!) ?? new Set<number>();
+      list.add(v!);
+      boundary.set(u!, list);
+    }
+  }
+  for (const neighbors of boundary.values()) assert.equal(neighbors.size, 2, "Costura física rota");
+  const loops = [];
+  while (boundary.size) {
+    const stack = [boundary.keys().next().value!];
+    const loop = new Set<number>();
+    while (stack.length) {
+      const id = stack.pop()!;
+      if (loop.has(id)) continue;
+      loop.add(id);
+      stack.push(...(boundary.get(id) ?? []));
+      boundary.delete(id);
+    }
+    const bounds = [0, 1, 2].map((k) => [
+      Math.min(...[...loop].map((id) => vertices[id]![k]!)),
+      Math.max(...[...loop].map((id) => vertices[id]![k]!)),
+    ]);
+    loops.push({ vertices: loop.size, limites: bounds });
+  }
+  assert.equal(loops.length, expected, "Número de aberturas físicas inesperado");
+  return { aberturas: loops, aristasNoManifold: 0 };
+}
 const cross = (a: Point, b: Point, p: Point) =>
   (b[0] - a[0]) * (p[1] - a[1]) - (b[1] - a[1]) * (p[0] - a[0]);
 function area(points: Point[]): number {
@@ -80,6 +150,7 @@ for (const file of ["tshirt.glb", "short.glb"]) {
   const max = [-Infinity, -Infinity, -Infinity];
   const names: string[] = [];
   const density: number[] = [];
+  const physicalFaces: Vec3[][] = [];
   for (const node of doc.getRoot().listNodes()) {
     const mesh = node.getMesh();
     if (!mesh) continue;
@@ -115,21 +186,38 @@ for (const file of ["tshirt.glb", "short.glb"]) {
           );
         triangles.push(triangle);
         const pp = ids.map(world);
-        // Área imprimible del torso, X ±170 mm, Y 640..1000 mm (glTF Y-up).
-        if (
+        physicalFaces.push(pp as Vec3[]);
+        // Área imprimible del torso: 340 mm desarrollados × 360 mm de alto.
+        const centerU = node.getName() === "Back" ? 0.75 : 0.23;
+        const printableTorso =
           ["Front", "Back"].includes(node.getName()) &&
-          pp.every((p) => Math.abs(p[0]!) <= 0.17 && p[1]! >= 0.64 && p[1]! <= 1.0)
-        ) {
+          triangle.every((p) => Math.abs(p[0] - centerU) <= 0.102 && p[1] >= 0.18 && p[1] <= 0.396);
+        const printableShort =
+          node.getName() === "Short" &&
+          triangle.every((p) =>
+            [
+              [0.13, 0.202],
+              [0.298, 0.37],
+              [0.63, 0.702],
+              [0.798, 0.87],
+            ].some(([a, b]) => p[0] >= a! && p[0] <= b! && p[1] >= 0.772 && p[1] <= 0.85),
+          );
+        if (printableTorso || printableShort) {
+          const physicalProjection = pp.map((p) => [p[0]!, p[1]!] as Point) as Triangle;
+          const orientation = cross(...physicalProjection) * cross(...triangle);
+          const back = printableTorso ? node.getName() === "Back" : pp[0]![2]! < 0;
+          assert(
+            back ? orientation > 0 : orientation < 0,
+            "Texto reflejado: orientación del panel incorrecta",
+          );
+        }
+        if (printableTorso) {
           pp.forEach((p, k) => {
-            const back = node.getName() === "Back";
-            const expectedU = (back ? 0.72 : 0.2) + (back ? -0.6 : 0.6) * p[0]!;
             // UV cuantizadas por meshopt: tolerancia < 0,41 px a 2048 px.
-            assert(
-              Math.abs(triangle[k]![0] - expectedU) < 0.0002,
-              "Texto reflejado: eje U incorrecto",
-            );
             assert(Math.abs(triangle[k]![1] - (0.78 - 0.6 * p[1]!)) < 0.0002, "Eje V incorrecto");
           });
+        }
+        if (printableTorso || printableShort) {
           const a = pp[1]!.map((v, k) => v - pp[0]![k]!);
           const b = pp[2]!.map((v, k) => v - pp[0]![k]!);
           const physicalArea =
@@ -149,6 +237,11 @@ for (const file of ["tshirt.glb", "short.glb"]) {
       .listExtensionsUsed()
       .some((e) => e.extensionName === "EXT_meshopt_compression"),
   );
+  assert(density.length > 0, "No hay triángulos dentro del área imprimible");
+  assert(
+    Math.min(...density) >= 2048 * 0.6 * 0.95 && Math.max(...density) <= 2048 * 0.6 * 1.05,
+    "Densidad imprimible fuera de ±5 % de 1228,8 px/m",
+  );
   reports.push({
     archivo: path,
     bytes,
@@ -160,6 +253,7 @@ for (const file of ["tshirt.glb", "short.glb"]) {
     min,
     max,
     ...checkOverlap(triangles),
+    ...checkOpenings(physicalFaces, file === "tshirt.glb" ? 4 : 3),
     ...(density.length
       ? { densidadImprimiblePxMetro: [Math.min(...density), Math.max(...density)] }
       : {}),

@@ -1,5 +1,5 @@
 {
-  "version": 1,
+  "version": 2,
   "unidad": "metros",
   "eje_vertical": "Y",
   "frente": "+Z",
@@ -22,7 +22,7 @@
       "mascara": "camiseta-mascara.svg#Front",
       "imprimible": [
         {
-          "rectangulo_uv": [0.098, 0.18, 0.302, 0.396],
+          "rectangulo_uv": [0.128, 0.18, 0.332, 0.396],
           "dimensiones_mm": [340, 360]
         }
       ]
@@ -35,13 +35,20 @@
       "imprimible": []
     },
     {
+      "id": "camiseta.cuello",
+      "malla": "Collar",
+      "material": "Collar",
+      "mascara": "camiseta-mascara.svg#Collar",
+      "imprimible": []
+    },
+    {
       "id": "camiseta.espalda",
       "malla": "Back",
       "material": "Back",
       "mascara": "camiseta-mascara.svg#Back",
       "imprimible": [
         {
-          "rectangulo_uv": [0.618, 0.18, 0.822, 0.396],
+          "rectangulo_uv": [0.648, 0.18, 0.852, 0.396],
           "dimensiones_mm": [340, 360]
         }
       ]
@@ -55,29 +62,29 @@
         {
           "cara": "frente",
           "pierna": "derecha",
-          "rectangulo_uv": [0.13, 0.694, 0.202, 0.814],
-          "dimensiones_mm": [120, 200]
+          "rectangulo_uv": [0.13, 0.772, 0.202, 0.85],
+          "dimensiones_mm": [120, 130]
         },
         {
           "cara": "frente",
           "pierna": "izquierda",
-          "rectangulo_uv": [0.298, 0.694, 0.37, 0.814],
-          "dimensiones_mm": [120, 200]
+          "rectangulo_uv": [0.298, 0.772, 0.37, 0.85],
+          "dimensiones_mm": [120, 130]
         },
         {
           "cara": "espalda",
           "pierna": "izquierda",
-          "rectangulo_uv": [0.63, 0.694, 0.702, 0.814],
-          "dimensiones_mm": [120, 200]
+          "rectangulo_uv": [0.63, 0.772, 0.702, 0.85],
+          "dimensiones_mm": [120, 130]
         },
         {
           "cara": "espalda",
           "pierna": "derecha",
-          "rectangulo_uv": [0.798, 0.694, 0.87, 0.814],
-          "dimensiones_mm": [120, 200]
+          "rectangulo_uv": [0.798, 0.772, 0.87, 0.85],
+          "dimensiones_mm": [120, 130]
         }
       ]
     }
   ],
-  "nota": "Áreas conservadoras de esta geometría; pendientes de aceptación visual del catálogo. Mangas: solo color/patrón. Sin zona de cuello independiente."
+  "nota": "Áreas conservadoras de esta geometría; pendientes de aceptación visual del catálogo. Mangas: color/patrón; cuello: solo color. U del torso usa desarrollo por arco de sección."
 }
