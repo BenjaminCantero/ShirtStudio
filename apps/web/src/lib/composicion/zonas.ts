@@ -13,6 +13,12 @@ export interface ZonaVisual {
   dorsal?: string;
   logo?: string;
   sponsor?: string;
+  /** `font_id` de `fuentes.ts`; por defecto Bebas Neue. */
+  fuente?: string;
+  /** Color del contorno de nombre/dorsal (#RRGGBB). Por defecto, `vivos` o su contraste. */
+  contorno?: string;
+  /** Grosor del contorno como fracción del lienzo (0–0,02, igual que `outline_width`). */
+  grosorContorno?: number;
 }
 /** Contrato transitorio: IDs del atlas y valores por zona, sin estado de cámara. */
 export interface KitVisualInput {
@@ -36,6 +42,15 @@ export function zonasAfectadas(anterior: KitVisualInput | undefined, siguiente: 
       dorsal: zona.dorsal,
       logo: zona.logo,
       sponsor: zona.sponsor,
+      // El estilo del texto solo invalida zonas que dibujan texto.
+      ...(zona.nombre || zona.dorsal
+        ? {
+            fuente: zona.fuente,
+            contorno: zona.contorno,
+            grosorContorno: zona.grosorContorno,
+            vivosTexto: zona.vivos,
+          }
+        : {}),
     });
   return zonas
     .filter(({ id }) => firma(anterior?.zonas[id]) !== firma(siguiente.zonas[id]))
@@ -55,3 +70,6 @@ export function posicionTexto(id: ZonaId, x: number, y: number) {
     escalaX: 1,
   };
 }
+
+/** Mapas opcionales declarados por el atlas (ver `mapas.ts`); `undefined` en el atlas actual. */
+export const mapasAtlas: unknown = (atlas as { mapas?: unknown }).mapas;

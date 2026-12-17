@@ -1,4 +1,5 @@
 import { drawPattern, drawEsportsTorso, drawEsportsSleeve } from "./patrones";
+import { fuenteCss } from "./fuentes";
 import { TAMANO, zonas, posicionTexto, type ZonaId, type ZonaVisual } from "./zonas";
 
 export interface MascaraZona {
@@ -62,6 +63,67 @@ export function cargarMascaras() {
   }));
 }
 
+export const GROSOR_POR_DEFECTO = 0.005;
+
+function luminosidad(hex: string) {
+  const rgb = parseInt(hex.slice(1), 16);
+  return ((rgb >> 16) * 299 + ((rgb >> 8) & 255) * 587 + (rgb & 255) * 114) / 1000;
+}
+/** Texto legible sobre el color base: blanco sobre oscuro, tinta sobre claro. */
+export function colorTexto(base: string) {
+  return luminosidad(base) > 145 ? "#101018" : "#ffffff";
+}
+/** Contorno explícito, o el color de vivos si contrasta con el relleno; si no, su inverso. */
+export function colorContorno(entrada: Pick<ZonaVisual, "contorno" | "vivos">, relleno: string) {
+  if (entrada.contorno && /^#[0-9a-f]{6}$/i.test(entrada.contorno)) return entrada.contorno;
+  return Math.abs(luminosidad(entrada.vivos) - luminosidad(relleno)) > 60
+    ? entrada.vivos
+    : relleno === "#ffffff"
+      ? "#101018"
+      : "#ffffff";
+}
+
+interface EstiloTexto {
+  x: number;
+  y: number;
+  altoPx: number;
+  anchoMaxPx: number;
+  fuente?: string;
+  relleno: string;
+  contorno: string;
+  /** Grosor total del contorno en px del lienzo; 0 lo desactiva. */
+  grosor: number;
+}
+/**
+ * Texto centrado con contorno exterior: el trazo se dibuja primero (ancho 2×grosor, uniones
+ * redondeadas) y el relleno encima, así el contorno nunca estrecha los glifos.
+ */
+export function dibujarTexto(ctx: CanvasRenderingContext2D, valor: string, e: EstiloTexto) {
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.lineJoin = "round";
+  ctx.miterLimit = 2;
+  ctx.font = fuenteCss(e.fuente, e.altoPx);
+  // Las fuentes condensadas necesitan algo de aire entre letras para leerse a distancia.
+  if ("letterSpacing" in ctx) ctx.letterSpacing = valor.length > 2 ? `${e.altoPx * 0.04}px` : "0px";
+  // Encaja en el ancho disponible sin deformar: reduce el cuerpo, no estira.
+  const ancho = ctx.measureText(valor).width + e.grosor * 2;
+  if (ancho > e.anchoMaxPx) {
+    ctx.font = fuenteCss(e.fuente, (e.altoPx * e.anchoMaxPx) / ancho);
+    if ("letterSpacing" in ctx)
+      ctx.letterSpacing =
+        valor.length > 2 ? `${e.altoPx * 0.04 * (e.anchoMaxPx / ancho)}px` : "0px";
+  }
+  if (e.grosor > 0) {
+    ctx.lineWidth = e.grosor * 2;
+    ctx.strokeStyle = e.contorno;
+    ctx.strokeText(valor, e.x, e.y);
+  }
+  ctx.fillStyle = e.relleno;
+  ctx.fillText(valor, e.x, e.y);
+  if ("letterSpacing" in ctx) ctx.letterSpacing = "0px";
+}
+
 export function componerZona(
   canvas: HTMLCanvasElement,
   id: ZonaId,
@@ -100,17 +162,26 @@ export function componerZona(
     ctx.beginPath();
     ctx.rect(area.x, area.y, area.ancho, area.alto);
     ctx.clip();
-    const rgb = parseInt(entrada.color.slice(1), 16);
-    const brillo = ((rgb >> 16) * 299 + ((rgb >> 8) & 255) * 587 + (rgb & 255) * 114) / 1000;
-    ctx.fillStyle = brillo > 145 ? "#101018" : "#ffffff";
-    ctx.textAlign = "center";
-    ctx.textBaseline = "middle";
-    const texto = (valor: string | undefined, y: number, alto: number) => {
-      if (!valor) return;
-      ctx.font = `800 ${alto * area.alto}px sans-serif`;
-      ctx.fillText(valor, area.x + area.ancho / 2, area.y + area.alto * y, area.ancho * 0.95);
-    };
-    texto(entrada.nombre, 0.16, 0.13);
+    const base = colorTexto(entrada.color);
+    const contorno = colorContorno(entrada, base);
+    // Contorno del mismo tono que el texto: el interior «se vacía» con el color de la prenda
+    // (estilo camiseta oficial: cifra del color del cuerpo con filete de contraste).
+    const relleno = Math.abs(luminosidad(contorno) - luminosidad(base)) < 40 ? entrada.color : base;
+    const grosor =
+      Math.min(0.02, Math.max(0, entrada.grosorContorno ?? GROSOR_POR_DEFECTO)) * TAMANO;
+    const texto = (valor: string | undefined, y: number, alto: number) =>
+      valor &&
+      dibujarTexto(ctx, valor, {
+        x: area.x + area.ancho / 2,
+        y: area.y + area.alto * y,
+        altoPx: alto * area.alto,
+        anchoMaxPx: area.ancho * 0.95,
+        fuente: entrada.fuente,
+        relleno,
+        contorno,
+        grosor,
+      });
+    texto(entrada.nombre, 0.15, 0.15);
     texto(entrada.dorsal, espalda ? 0.58 : 0.65, espalda ? 0.65 : 0.25);
     for (const [url, px, py, ancho] of [
       [entrada.logo, 0.15, 0.15, 0.22],

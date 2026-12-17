@@ -12,23 +12,30 @@ import {
   useState,
 } from "react";
 import { Canvas, useThree } from "@react-three/fiber";
-import { OrbitControls, useGLTF, useProgress } from "@react-three/drei";
+import { ContactShadows, OrbitControls, useGLTF, useProgress } from "@react-three/drei";
 import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
 import {
+  Box3,
   CanvasTexture,
   LinearFilter,
+  LinearMipmapLinearFilter,
   Mesh,
-  MeshStandardMaterial,
+  type Material,
+  NeutralToneMapping,
   SRGBColorSpace,
-  DoubleSide,
   type BufferGeometry,
+  type MeshPhysicalMaterial,
+  type Texture,
 } from "three";
 import type { OrbitControls as Controls } from "three-stdlib";
 import { cargarImagen } from "@/lib/composicion/imagenes";
 import { cargarMascaras, componerZona } from "@/lib/composicion/canvas";
-import { zonas, zonasAfectadas, type KitVisualInput } from "@/lib/composicion/zonas";
+import { cargarFuente } from "@/lib/composicion/fuentes";
+import { mapasAtlas, zonas, zonasAfectadas, type KitVisualInput } from "@/lib/composicion/zonas";
 import type { KitCanvas3DHandle, KitCanvas3DProps } from "../kit3d/KitCanvas3D";
 import { adaptarKit } from "./adaptador";
+import { ANISOTROPIA_MAX, aplicarMapasAtlas, crearMaterialTela } from "./materialTela";
+import { EntornoEstudio, FONDO_ESTUDIO, LUCES_ESTUDIO } from "./escena";
 
 class ErrorVisor extends Component<{ children: React.ReactNode }, { error: boolean }> {
   override state = { error: false };
@@ -44,12 +51,14 @@ class ErrorVisor extends Component<{ children: React.ReactNode }, { error: boole
   }
 }
 
+const FOV = 38;
+
 function Progreso() {
   const { active, progress, errors } = useProgress();
   return (
     <div
       role="status"
-      className="pointer-events-none absolute bottom-0 left-0 right-0 text-center text-xs"
+      className="pointer-events-none absolute bottom-0 left-0 right-0 text-center text-xs text-neutral-700"
       aria-live="polite"
     >
       {errors.length ? (
@@ -68,10 +77,12 @@ function Modelo({
   url,
   entrada,
   onEstado,
+  onSuelo,
 }: {
   url: string;
   entrada: KitVisualInput;
   onEstado: (url: string, mensaje: string) => void;
+  onSuelo: (url: string, y: number) => void;
 }) {
   const [error, setError] = useState<unknown>(null);
   const gltf = useGLTF(url, false, true, (loader) => loader.setMeshoptDecoder(MeshoptDecoder));
@@ -80,17 +91,43 @@ function Modelo({
     copia.traverse((o) => {
       if (o instanceof Mesh) {
         o.geometry = (o.geometry as BufferGeometry).clone();
-        o.material = new MeshStandardMaterial({
-          roughness: 0.92,
-          side: DoubleSide,
-        });
+        o.material = crearMaterialTela(o.material as Material);
+        o.castShadow = o.receiveShadow = true;
       }
     });
     return copia;
   });
+  const gl = useThree((s) => s.gl);
+  const anisotropia = Math.min(ANISOTROPIA_MAX, gl.capabilities.getMaxAnisotropy());
+  const mapasCargados = useRef<Texture[]>([]);
   const anterior = useRef<KitVisualInput | undefined>(undefined);
   const texturas = useRef<Record<string, CanvasTexture>>({});
   const invalidate = useThree((s) => s.invalidate);
+  // El suelo de las sombras de contacto sigue al borde inferior real del modelo cargado.
+  useEffect(() => {
+    onSuelo(url, new Box3().setFromObject(objeto).min.y);
+  }, [objeto, onSuelo, url]);
+  // Mapas opcionales del atlas: cargan en segundo plano y la malla procedural cubre el hueco.
+  useEffect(() => {
+    let cancelado = false;
+    const cargadas = mapasCargados.current;
+    objeto.traverse((o) => {
+      const zona = o instanceof Mesh && zonas.find((z) => z.malla === o.name);
+      if (!zona || !(o instanceof Mesh)) return;
+      void aplicarMapasAtlas(o.material as MeshPhysicalMaterial, mapasAtlas, zona.id, o.name).then(
+        (texturas) => {
+          if (cancelado) texturas.forEach((t) => t.dispose());
+          else {
+            cargadas.push(...texturas);
+            if (texturas.length) invalidate();
+          }
+        },
+      );
+    });
+    return () => {
+      cancelado = true;
+    };
+  }, [objeto, invalidate]);
   useEffect(() => {
     let cancelado = false;
     const inicio = performance.now();
@@ -100,7 +137,16 @@ function Modelo({
       );
       if (afectadas.length === 0) return;
       const mascaras = await cargarMascaras();
-      await document.fonts.ready;
+      // Solo las tipografías de las zonas con texto; si una falla se usa la pila de respaldo.
+      await Promise.all(
+        [
+          ...new Set(
+            afectadas
+              .filter((id) => entrada.zonas[id]!.nombre || entrada.zonas[id]!.dorsal)
+              .map((id) => entrada.zonas[id]!.fuente ?? ""),
+          ),
+        ].map((f) => cargarFuente(f || undefined)),
+      );
       const imagenes: Record<string, HTMLCanvasElement> = {};
       const fallos: string[] = [];
       const urls = [
@@ -128,12 +174,15 @@ function Modelo({
         if (!textura) {
           textura = new CanvasTexture(document.createElement("canvas"));
           textura.flipY = false;
-          textura.generateMipmaps = false;
-          textura.minFilter = LinearFilter;
+          // Mipmaps + anisotropía: sin ellos el patrón fino y el texto centellean de costado.
+          textura.generateMipmaps = true;
+          textura.minFilter = LinearMipmapLinearFilter;
+          textura.magFilter = LinearFilter;
+          textura.anisotropy = anisotropia;
           textura.colorSpace = SRGBColorSpace;
           texturas.current[id] = textura;
-          (malla.material as MeshStandardMaterial).map = textura;
-          (malla.material as MeshStandardMaterial).needsUpdate = true;
+          (malla.material as MeshPhysicalMaterial).map = textura;
+          (malla.material as MeshPhysicalMaterial).needsUpdate = true;
         }
         componerZona(textura.image, id, entrada.zonas[id]!, mascaras[id]!, imagenes);
         textura.needsUpdate = true;
@@ -156,14 +205,15 @@ function Modelo({
     return () => {
       cancelado = true;
     };
-  }, [entrada, objeto, invalidate, onEstado, url]);
+  }, [entrada, objeto, invalidate, onEstado, url, anisotropia]);
   useEffect(
     () => () => {
       Object.values(texturas.current).forEach((t) => t.dispose());
+      mapasCargados.current.forEach((t) => t.dispose());
       objeto.traverse((o) => {
         if (o instanceof Mesh) {
           (o.geometry as BufferGeometry).dispose();
-          (o.material as MeshStandardMaterial).dispose();
+          (o.material as MeshPhysicalMaterial).dispose();
         }
       });
     },
@@ -184,7 +234,14 @@ const Camara = forwardRef<KitCanvas3DHandle, { zoom: number; soloShort?: boolean
   function Camara({ zoom, soloShort, onOrbit, onInteract }, ref) {
     const controles = useRef<Controls>(null);
     const { camera, invalidate, size } = useThree();
-    const distancia = (soloShort ? 0.9 : 1.85) * Math.max(1, (size.height / size.width) * 0.9);
+    // Encuadre: el kit (alto×ancho en m) debe caber en vertical y en horizontal según el aspecto.
+    const medias = soloShort ? { alto: 0.3, ancho: 0.32 } : { alto: 0.72, ancho: 0.5 };
+    const tanMedioFov = Math.tan((FOV * Math.PI) / 360);
+    const distancia =
+      Math.max(
+        medias.alto / tanMedioFov,
+        medias.ancho / (tanMedioFov * (size.width / size.height)),
+      ) * 1.22;
     const centro = soloShort ? 0.275 : 0.625;
     useImperativeHandle(
       ref,
@@ -250,6 +307,13 @@ export const KitVisualViewer = forwardRef<KitCanvas3DHandle, KitVisualViewerProp
       (url: string, mensaje: string) => setEstados((prev) => ({ ...prev, [url]: mensaje })),
       [],
     );
+    const [suelos, setSuelos] = useState<Record<string, number>>({});
+    const onSuelo = useCallback(
+      (url: string, y: number) =>
+        setSuelos((prev) => (prev[url] === y ? prev : { ...prev, [url]: y })),
+      [],
+    );
+    const suelo = Math.min(0, ...Object.values(suelos));
     // La identidad depende de valores visuales; la órbita no recompone las zonas.
     const clave = JSON.stringify(entrada);
     const visual = useMemo(() => JSON.parse(clave) as KitVisualInput, [clave]);
@@ -270,19 +334,59 @@ export const KitVisualViewer = forwardRef<KitCanvas3DHandle, KitVisualViewerProp
           <Canvas
             frameloop="demand"
             dpr={[1, 2]}
-            camera={{ position: [0, 0.625, 1.85], fov: 45, near: 0.01, far: 30 }}
-            gl={{ preserveDrawingBuffer: true }}
+            shadows
+            camera={{ position: [0, 0.625, 1.85], fov: FOV, near: 0.05, far: 30 }}
+            gl={{
+              preserveDrawingBuffer: true,
+              antialias: true,
+              // Khronos PBR Neutral: tonemap pensado para producto; conserva el tono de los
+              // colores de equipo (ACES vira rojos/azules saturados).
+              toneMapping: NeutralToneMapping,
+              toneMappingExposure: 1,
+            }}
           >
-            <color attach="background" args={["#181820"]} />
-            <ambientLight intensity={1.5} />
-            <directionalLight position={[2, 3, 4]} intensity={2} />
-            <directionalLight position={[-2, 1, -3]} intensity={1.5} />
+            <color attach="background" args={[FONDO_ESTUDIO]} />
+            <EntornoEstudio />
+            <directionalLight
+              position={LUCES_ESTUDIO.posicion}
+              intensity={LUCES_ESTUDIO.intensidad}
+              castShadow
+              shadow-mapSize={[LUCES_ESTUDIO.sombra, LUCES_ESTUDIO.sombra]}
+              shadow-bias={-0.0004}
+              shadow-normalBias={0.012}
+              shadow-radius={5}
+              shadow-camera-left={-1.1}
+              shadow-camera-right={1.1}
+              shadow-camera-top={1.6}
+              shadow-camera-bottom={-0.3}
+              shadow-camera-near={0.5}
+              shadow-camera-far={7}
+            />
+            <ContactShadows
+              position={[0, suelo - 0.002, 0]}
+              opacity={0.38}
+              scale={2.6}
+              blur={2.6}
+              far={1.3}
+              resolution={512}
+              color="#25252d"
+            />
             <Suspense fallback={null}>
               {visual.camiseta && (
-                <Modelo url="/models/tshirt.glb" entrada={visual} onEstado={onEstado} />
+                <Modelo
+                  url="/models/tshirt.glb"
+                  entrada={visual}
+                  onEstado={onEstado}
+                  onSuelo={onSuelo}
+                />
               )}
               {visual.short && (
-                <Modelo url="/models/short.glb" entrada={visual} onEstado={onEstado} />
+                <Modelo
+                  url="/models/short.glb"
+                  entrada={visual}
+                  onEstado={onEstado}
+                  onSuelo={onSuelo}
+                />
               )}
             </Suspense>
             <Camara
@@ -298,7 +402,7 @@ export const KitVisualViewer = forwardRef<KitCanvas3DHandle, KitVisualViewerProp
         <p
           role="status"
           aria-live="polite"
-          className="absolute bottom-5 left-0 right-0 text-center text-xs"
+          className="absolute bottom-2 right-4 text-right text-xs text-neutral-600"
         >
           {[...new Set(Object.values(estados))].join(" ")}
         </p>
