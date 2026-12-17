@@ -1,0 +1,90 @@
+{
+  "version": 3,
+  "unidad": "metros",
+  "eje_vertical": "Y",
+  "frente": "+Z",
+  "canvas_px": [2048, 2048],
+  "coordenadas_uv": "glTF: (0,0) arriba izquierda",
+  "escala_uv_por_metro": 0.6,
+  "montaje": "Ambas piezas: transformación identidad",
+  "zonas": [
+    {
+      "id": "camiseta.manga_derecha",
+      "malla": "Sleeve_R",
+      "material": "Sleeve_R",
+      "mascara": "camiseta-mascara.svg#Sleeve_R",
+      "imprimible": []
+    },
+    {
+      "id": "camiseta.frente",
+      "malla": "Front",
+      "material": "Front",
+      "mascara": "camiseta-mascara.svg#Front",
+      "imprimible": [
+        {
+          "rectangulo_uv": [0.128, 0.18, 0.332, 0.396],
+          "dimensiones_mm": [340, 360]
+        }
+      ]
+    },
+    {
+      "id": "camiseta.manga_izquierda",
+      "malla": "Sleeve_L",
+      "material": "Sleeve_L",
+      "mascara": "camiseta-mascara.svg#Sleeve_L",
+      "imprimible": []
+    },
+    {
+      "id": "camiseta.cuello",
+      "malla": "Collar",
+      "material": "Collar",
+      "mascara": "camiseta-mascara.svg#Collar",
+      "imprimible": []
+    },
+    {
+      "id": "camiseta.espalda",
+      "malla": "Back",
+      "material": "Back",
+      "mascara": "camiseta-mascara.svg#Back",
+      "imprimible": [
+        {
+          "rectangulo_uv": [0.648, 0.18, 0.852, 0.396],
+          "dimensiones_mm": [340, 360]
+        }
+      ]
+    },
+    {
+      "id": "short",
+      "malla": "Short",
+      "material": "Short",
+      "mascara": "short-mascara.svg#Short",
+      "imprimible": [
+        {
+          "cara": "frente",
+          "pierna": "derecha",
+          "rectangulo_uv": [0.13, 0.772, 0.202, 0.85],
+          "dimensiones_mm": [120, 130]
+        },
+        {
+          "cara": "frente",
+          "pierna": "izquierda",
+          "rectangulo_uv": [0.298, 0.772, 0.37, 0.85],
+          "dimensiones_mm": [120, 130]
+        },
+        {
+          "cara": "espalda",
+          "pierna": "izquierda",
+          "rectangulo_uv": [0.63, 0.772, 0.702, 0.85],
+          "dimensiones_mm": [120, 130]
+        },
+        {
+          "cara": "espalda",
+          "pierna": "derecha",
+          "rectangulo_uv": [0.798, 0.772, 0.87, 0.85],
+          "dimensiones_mm": [120, 130]
+        }
+      ]
+    }
+  ],
+  "nota": "Áreas conservadoras de esta geometría; pendientes de aceptación visual del catálogo. Mangas: color/patrón; cuello: solo color. U del torso usa desarrollo por arco de sección."
+}
