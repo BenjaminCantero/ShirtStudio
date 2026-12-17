@@ -74,6 +74,7 @@ export default tseslint.config(
       "**/.next/**",
       "**/coverage/**",
       "**/next-env.d.ts",
+      "apps/api/src/generated/**",
     ],
   },
 

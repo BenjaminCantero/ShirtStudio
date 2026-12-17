@@ -7,6 +7,8 @@ export interface EditorToolbarProps {
   nombreDiseno: string;
   onNombreDiseno: (v: string) => void;
   guardado: boolean;
+  /** Diseño que aún no existe en el servidor. */
+  nuevo?: boolean;
   puedeDeshacer: boolean;
   puedeRehacer: boolean;
   onUndo: () => void;
@@ -62,6 +64,7 @@ export function EditorToolbar({
   nombreDiseno,
   onNombreDiseno,
   guardado,
+  nuevo,
   puedeDeshacer,
   puedeRehacer,
   onUndo,
@@ -149,7 +152,7 @@ export function EditorToolbar({
             className={`h-1.5 w-1.5 rounded-full ${guardado ? "bg-tertiary animate-pulse" : "bg-on-surface-variant"}`}
             aria-hidden="true"
           />
-          {guardado ? "Guardado" : "Cambios sin guardar"}
+          {guardado ? "Guardado" : nuevo ? "Sin guardar" : "Cambios sin guardar"}
         </div>
       </div>
     </div>

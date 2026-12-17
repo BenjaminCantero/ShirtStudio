@@ -124,3 +124,12 @@ y/o validación de assets que corresponderán al compositor y API.
 R3F/composición 2D. `useDisenoEditor` permanece intacto. Faltan conectar controles,
 atajos y mensajes accesibles, validar el catálogo real y sus recursos, conectar
 persistencia NestJS/Prisma y verificar rendering y recorte reales.
+
+## Persistencia (API + Prisma)
+
+La persistencia remota está implementada en `apps/api` (`/api/v1/designs`, ver README). Puntos de contrato:
+
+- La API valida `datos` con `createKitDesignSchema(plantilla)`; los metadatos de plantilla vienen del catálogo seed compartido (`SEED_TEMPLATES`, `packages/shared/src/kitSeedTemplates.ts`), que sustituye a la copia local de `kitSeeds.ts`. Plantilla o versión desconocida → 422.
+- Se guarda siempre v2 normalizado. Al leer se aplica `migrateKitDesign` (v1 → v2) sin reescribir la fila.
+- `apps/web/src/lib/disenoKit.ts` convierte entre el estado plano del editor (`useDisenoEditor`) y `KitDesign`. **El editor aún no usa el store Zustand** (`kitEditorStore`): abrir un diseño carga el `Diseno` inicial del reducer del editor. Migrar la UI al store sigue pendiente.
+- Limitaciones del adaptador: no se persisten logos/sponsor (TODO previo de subida a almacenamiento) ni colores de piezas que la plantilla no tiene (p. ej. `short` en una camiseta); sin dorsal ni nombre no hay capa tipográfica y la fuente/contorno vuelven a sus valores por defecto.

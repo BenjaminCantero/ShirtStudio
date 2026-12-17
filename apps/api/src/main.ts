@@ -1,12 +1,15 @@
 import "reflect-metadata";
 import { NestFactory } from "@nestjs/core";
+import type { NestExpressApplication } from "@nestjs/platform-express";
 import { AppModule } from "./app.module";
+import { configureApp } from "./app.setup";
 import { ENV, type Env } from "./config/env";
 
 async function bootstrap(): Promise<void> {
-  const app = await NestFactory.create(AppModule);
+  // bodyParser desactivado: el límite de tamaño lo fija configureApp.
+  const app = await NestFactory.create<NestExpressApplication>(AppModule, { bodyParser: false });
   const env = app.get<Env>(ENV);
-  if (env.corsOrigins.length > 0) app.enableCors({ origin: env.corsOrigins });
+  configureApp(app, env);
   await app.listen(env.apiPort, "0.0.0.0");
 }
 

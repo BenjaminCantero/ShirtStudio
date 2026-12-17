@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { Button } from "@/components/ui/Button";
 import { Chip } from "@/components/ui/Chip";
 import { MonoLabel } from "@/components/ui/MonoLabel";
@@ -38,9 +37,8 @@ export function InspectorPanel({
   plantilla,
   diseno,
   logos,
-  haySesion,
-  avisoLogin,
-  loginHref,
+  guardando,
+  errorGuardado,
   onGuardar,
   onExportPng,
   exportando,
@@ -48,9 +46,8 @@ export function InspectorPanel({
   plantilla: Plantilla;
   diseno: Diseno;
   logos: Logos;
-  haySesion: boolean;
-  avisoLogin: boolean;
-  loginHref: string;
+  guardando: boolean;
+  errorGuardado: string | null;
   onGuardar: () => void;
   onExportPng: () => void;
   exportando: boolean;
@@ -108,19 +105,12 @@ export function InspectorPanel({
       </Seccion>
 
       <section className="flex flex-col gap-3 p-4">
-        <Button variant="secondary" onClick={onGuardar} className="w-full">
-          <Ico name="save" />
+        <Button variant="secondary" onClick={onGuardar} loading={guardando} className="w-full">
+          {!guardando && <Ico name="save" />}
           Guardar en Mis diseños
         </Button>
-        <p aria-live="polite" className="text-on-surface-variant text-xs empty:hidden">
-          {!haySesion && avisoLogin ? (
-            <>
-              Necesitas una cuenta para guardar.{" "}
-              <Link href={loginHref} className="text-primary underline underline-offset-2">
-                Iniciar sesión
-              </Link>
-            </>
-          ) : null}
+        <p role="status" aria-live="polite" className="text-error-fg text-xs empty:hidden">
+          {errorGuardado}
         </p>
         <Button
           variant="glow"

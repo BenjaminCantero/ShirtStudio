@@ -10,7 +10,18 @@ export interface Env {
   };
   apiPort: number;
   corsOrigins: string[];
+  /** Tamaño máximo del cuerpo JSON (formato de body-parser, p. ej. "1mb"). */
+  bodyLimit: string;
+  /** Usuario fijo de pruebas hasta que exista autenticación real. */
+  devUser: { id: string; email: string; nombre: string };
 }
+
+export const DEFAULT_DEV_USER = {
+  id: "00000000-0000-4000-8000-00000000d3a1",
+  email: "dev@shirtstudio.local",
+  nombre: "Usuario de prueba",
+} as const;
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export const ENV = Symbol("ENV");
 
@@ -38,7 +49,20 @@ export function loadEnv(source: NodeJS.ProcessEnv = process.env): Env {
     throw new Error(`API_PORT inválido: ${source.API_PORT}`);
   }
 
+  const devUserId = (source.DEV_USER_ID ?? DEFAULT_DEV_USER.id).trim();
+  if (!UUID.test(devUserId))
+    throw new Error(`DEV_USER_ID inválido (se espera un UUID): ${devUserId}`);
+  const bodyLimit = (source.API_BODY_LIMIT ?? "1mb").trim();
+  if (!/^\d+(\.\d+)?(b|kb|mb)$/i.test(bodyLimit))
+    throw new Error(`API_BODY_LIMIT inválido (ej. 1mb): ${bodyLimit}`);
+
   return {
+    bodyLimit,
+    devUser: {
+      id: devUserId.toLowerCase(),
+      email: (source.DEV_USER_EMAIL ?? DEFAULT_DEV_USER.email).trim(),
+      nombre: (source.DEV_USER_NAME ?? DEFAULT_DEV_USER.nombre).trim(),
+    },
     databaseUrl: get("DATABASE_URL"),
     s3: {
       endpoint: get("S3_ENDPOINT"),

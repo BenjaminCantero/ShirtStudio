@@ -46,7 +46,7 @@ type Action =
   | { type: "short"; value: boolean }
   | { type: "undo" }
   | { type: "redo" }
-  | { type: "guardar" };
+  | { type: "guardar"; rev: number };
 
 const HISTORY_LIMIT = 100;
 
@@ -118,13 +118,14 @@ function reducer(state: State, action: Action): State {
       };
     }
     case "guardar":
-      return { ...state, savedRev: state.rev, lastKey: null };
+      // Se marca la revisión que se envió, no la actual: ediciones durante el guardado siguen pendientes.
+      return { ...state, savedRev: action.rev, lastKey: null };
   }
 }
 
-function init(plantilla: Plantilla): State {
+function init({ plantilla, inicial }: { plantilla: Plantilla; inicial?: Diseno }): State {
   return {
-    present: {
+    present: inicial ?? {
       colores: { ...plantilla.preset.colores },
       patron: plantilla.preset.patron,
       numero: plantilla.preset.numero,
@@ -144,8 +145,8 @@ function init(plantilla: Plantilla): State {
 }
 
 /** Estado local del diseño con undo/redo y atajos Ctrl/Cmd+Z, Ctrl/Cmd+Shift+Z y Ctrl+Y. */
-export function useDisenoEditor(plantilla: Plantilla) {
-  const [state, dispatch] = useReducer(reducer, plantilla, init);
+export function useDisenoEditor(plantilla: Plantilla, inicial?: Diseno) {
+  const [state, dispatch] = useReducer(reducer, { plantilla, inicial }, init);
 
   const undo = useCallback(() => dispatch({ type: "undo" }), []);
   const redo = useCallback(() => dispatch({ type: "redo" }), []);
@@ -180,6 +181,8 @@ export function useDisenoEditor(plantilla: Plantilla) {
       vista: state.vista,
       mostrarShort: state.mostrarShort,
       guardado: state.rev === state.savedRev,
+      /** Revisión actual: capturarla al guardar y pasarla a `marcarGuardado`. */
+      rev: state.rev,
       puedeDeshacer: state.past.length > 0,
       puedeRehacer: state.future.length > 0,
       setColor: (zona: ZonaColor, value: string) => dispatch({ type: "color", zona, value }),
@@ -191,7 +194,7 @@ export function useDisenoEditor(plantilla: Plantilla) {
       setGrosorContorno: (value: number) => dispatch({ type: "grosor", value }),
       setVista: (value: KitVista) => dispatch({ type: "vista", value }),
       setMostrarShort: (value: boolean) => dispatch({ type: "short", value }),
-      marcarGuardado: () => dispatch({ type: "guardar" }),
+      marcarGuardado: (rev: number) => dispatch({ type: "guardar", rev }),
       undo,
       redo,
     }),
