@@ -51,7 +51,6 @@ const PATRONES: { id: KitPatron; label: string; desc: string }[] = [
 ];
 
 const HEX_RE = /^#[0-9a-f]{6}$/i;
-const MAX_BYTES = 2 * 1024 * 1024;
 
 interface EyeDropperCtor {
   new (): { open: () => Promise<{ sRGBHex: string }> };
@@ -224,7 +223,7 @@ function LogoUpload({
   slot: LogoSlot;
   titulo: string;
   logo?: { name: string; url: string };
-  onChange: (slot: LogoSlot, f: File | null) => string | null;
+  onChange: (slot: LogoSlot, f: File | null) => Promise<string | null>;
 }) {
   const [error, setError] = useState<string | null>(null);
   const ref = useRef<HTMLInputElement>(null);
@@ -236,7 +235,7 @@ function LogoUpload({
         {titulo}
       </label>
       <p id={`${id}-help`} className="text-on-surface-variant mt-0.5 text-xs">
-        SVG o PNG, hasta 2 MB.
+        PNG, JPEG o WebP; hasta 5 MB y 4096 px por lado.
       </p>
       <div className="mt-3 flex items-center gap-3">
         <div className="bg-surface-lowest border-outline-variant flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-lg border">
@@ -266,7 +265,7 @@ function LogoUpload({
                 type="button"
                 onClick={() => {
                   setError(null);
-                  onChange(slot, null);
+                  void onChange(slot, null);
                 }}
                 className="text-on-surface-variant hover:text-on-surface rounded-lg px-2 py-1.5 text-xs"
               >
@@ -279,13 +278,16 @@ function LogoUpload({
           ref={ref}
           id={id}
           type="file"
-          accept="image/svg+xml,image/png,.svg,.png"
+          accept="image/png,image/jpeg,image/webp,.png,.jpg,.jpeg,.webp"
           aria-describedby={`${id}-help`}
           className="sr-only"
           onChange={(e) => {
             const f = e.target.files?.[0] ?? null;
-            if (f) setError(onChange(slot, f));
             e.target.value = "";
+            if (f) {
+              setError(null);
+              void onChange(slot, f).then(setError);
+            }
           }}
         />
       </div>
@@ -294,13 +296,6 @@ function LogoUpload({
       </p>
     </div>
   );
-}
-
-export function validarLogo(f: File): string | null {
-  const okTipo = f.type === "image/svg+xml" || f.type === "image/png";
-  if (!okTipo) return "Formato no admitido. Sube un SVG o un PNG.";
-  if (f.size > MAX_BYTES) return "El archivo pesa más de 2 MB. Sube uno más ligero.";
-  return null;
 }
 
 export function ControlsPanel({
@@ -314,7 +309,7 @@ export function ControlsPanel({
   editor: DisenoEditor;
   plantilla: Plantilla;
   logos: Logos;
-  onLogo: (slot: LogoSlot, f: File | null) => string | null;
+  onLogo: (slot: LogoSlot, f: File | null) => Promise<string | null>;
   tab: TabId;
   onTab: (t: TabId) => void;
 }) {

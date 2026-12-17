@@ -4,8 +4,9 @@ import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "
 import { useSession } from "@/app/providers";
 import { useToast } from "@/components/ui/Toast";
 import { plantillaPorSlug, type Plantilla } from "@/lib/plantillas";
+import { prepararLogo, validarLogo } from "@/lib/composicion/imagenes";
 import { BottomSheet } from "./BottomSheet";
-import { ControlsPanel, validarLogo, type LogoSlot, type Logos, type TabId } from "./ControlsPanel";
+import { ControlsPanel, type LogoSlot, type Logos, type TabId } from "./ControlsPanel";
 import { EditorToolbar } from "./EditorToolbar";
 import { EditorViewer } from "./EditorViewer";
 import { InspectorPanel } from "./InspectorPanel";
@@ -75,30 +76,39 @@ function Editor({ plantilla }: { plantilla: Plantilla }) {
   const [autoGiro, setAutoGiro] = useState(false);
   const reduced = useReducedMotion();
 
-  // Libera las URLs de vista previa al salir.
+  // La ref es el dueño de las URLs; los contadores descartan validaciones antiguas.
   const logosRef = useRef(logos);
-  useEffect(() => {
-    logosRef.current = logos;
-  }, [logos]);
+  const logoRevisiones = useRef<Record<LogoSlot, number>>({ escudo: 0, sponsor: 0 });
   useEffect(
-    () => () => Object.values(logosRef.current).forEach((l) => l && URL.revokeObjectURL(l.url)),
+    () => () => {
+      logoRevisiones.current.escudo++;
+      logoRevisiones.current.sponsor++;
+      Object.values(logosRef.current).forEach((logo) => logo && URL.revokeObjectURL(logo.url));
+    },
     [],
   );
 
-  const onLogo = useCallback((slot: LogoSlot, f: File | null) => {
-    if (f) {
-      const err = validarLogo(f);
-      if (err) return err;
-    }
-    setLogos((prev) => {
-      const anterior = prev[slot];
-      if (anterior) URL.revokeObjectURL(anterior.url);
-      const next = { ...prev };
-      if (f) next[slot] = { name: f.name, url: URL.createObjectURL(f) };
+  const onLogo = useCallback(async (slot: LogoSlot, f: File | null): Promise<string | null> => {
+    const revision = ++logoRevisiones.current[slot];
+    try {
+      if (f) {
+        const error = validarLogo(f);
+        if (error) return error;
+      }
+      const reducido = f ? await prepararLogo(f) : null;
+      if (revision !== logoRevisiones.current[slot]) return null;
+      const anterior = logosRef.current[slot];
+      const next = { ...logosRef.current };
+      if (f && reducido) next[slot] = { name: f.name, url: URL.createObjectURL(reducido) };
       else delete next[slot];
-      return next;
-    });
-    return null;
+      logosRef.current = next;
+      setLogos(next);
+      if (anterior) URL.revokeObjectURL(anterior.url);
+      return null;
+    } catch (error) {
+      if (revision !== logoRevisiones.current[slot]) return null;
+      return error instanceof Error ? error.message : "No se pudo leer el logo.";
+    }
   }, []);
 
   const guardar = () => {

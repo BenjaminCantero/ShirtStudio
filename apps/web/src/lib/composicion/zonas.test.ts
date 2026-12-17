@@ -45,11 +45,15 @@ describe("Composición por zona", () => {
       canvas,
       "camiseta.espalda",
       { ...entrada.zonas["camiseta.espalda"]!, nombre: "ÁLVAREZ", dorsal: "07" },
-      {} as Path2D,
+      { path: {} as Path2D, bounds: { x: 0, y: 0, ancho: 2048, alto: 2048 } },
     );
     expect([canvas.width, canvas.height]).toEqual([TAMANO, TAMANO]);
     expect(operaciones.fillText!.mock.calls.map((c) => c[0] as unknown)).toEqual(["ÁLVAREZ", "07"]);
-    expect(operaciones.scale).toBeUndefined();
+    expect(
+      operaciones
+        .scale!.mock.calls.flat()
+        .every((valor: unknown) => typeof valor === "number" && valor > 0),
+    ).toBe(true);
   });
   it("el dorsal de short se coloca una vez en la primera isla imprimible", () => {
     const posicion = posicionTexto("short", 0.5, 0.5)!;

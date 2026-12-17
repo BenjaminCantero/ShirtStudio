@@ -1,19 +1,56 @@
 import { drawPattern, drawEsportsTorso, drawEsportsSleeve } from "./patrones";
 import { TAMANO, zonas, posicionTexto, type ZonaId, type ZonaVisual } from "./zonas";
 
+export interface MascaraZona {
+  path: Path2D;
+  bounds: { x: number; y: number; ancho: number; alto: number };
+}
+
+/** Los SVG del atlas contienen polígonos absolutos M/L/Z, sin curvas. */
+export function construirMascara(documento: Document, malla: string, archivo: string): MascaraZona {
+  const detalle = `${archivo}#${malla}`;
+  if (documento.documentElement?.localName !== "svg" || documento.querySelector("parsererror"))
+    throw new Error(`SVG de máscara inválido: ${detalle}`);
+  const nodo = documento.getElementById(malla);
+  if (!nodo) throw new Error(`Falta el nodo de máscara: ${detalle}`);
+  const d = nodo.getAttribute("d");
+  if (!d?.trim()) throw new Error(`Falta el atributo d de máscara: ${detalle}`);
+  const numeros = d.match(/-?\d+(?:\.\d+)?/g)?.map(Number) ?? [];
+  if (
+    d.replace(/-?\d+(?:\.\d+)?/g, "").replace(/[MLZ,\s]/g, "") ||
+    numeros.length < 6 ||
+    numeros.length % 2
+  )
+    throw new Error(`Polígono UV no admitido: ${detalle}`);
+  const xs = numeros.filter((_n, i) => i % 2 === 0);
+  const ys = numeros.filter((_n, i) => i % 2 === 1);
+  const x = Math.min(...xs),
+    y = Math.min(...ys);
+  const ancho = Math.max(...xs) - x,
+    alto = Math.max(...ys) - y;
+  if (ancho <= 0 || alto <= 0) throw new Error(`Máscara vacía: ${detalle}`);
+  return { path: new Path2D(d), bounds: { x, y, ancho, alto } };
+}
+
 async function leerMascaras() {
   const documentos = await Promise.all(
     ["camiseta", "short"].map(async (pieza) => {
-      const respuesta = await fetch(`/models/${pieza}-mascara.svg`);
-      if (!respuesta.ok) throw new Error("No se pudo cargar la máscara del kit");
-      return new DOMParser().parseFromString(await respuesta.text(), "image/svg+xml");
+      const archivo = `/models/${pieza}-mascara.svg`;
+      const respuesta = await fetch(archivo).catch((cause: unknown) => {
+        throw new Error(`No se pudo descargar la máscara ${archivo}`, { cause });
+      });
+      if (!respuesta.ok) throw new Error(`No se pudo cargar ${archivo}: HTTP ${respuesta.status}`);
+      return {
+        archivo,
+        documento: new DOMParser().parseFromString(await respuesta.text(), "image/svg+xml"),
+      };
     }),
   );
   return Object.fromEntries(
-    zonas.map(({ id, malla }) => [
-      id,
-      new Path2D(documentos[id === "short" ? 1 : 0]!.getElementById(malla)!.getAttribute("d")!),
-    ]),
+    zonas.map(({ id, malla }) => {
+      const { archivo, documento } = documentos[id === "short" ? 1 : 0]!;
+      return [id, construirMascara(documento, malla, archivo)];
+    }),
   );
 }
 
@@ -29,38 +66,36 @@ export function componerZona(
   canvas: HTMLCanvasElement,
   id: ZonaId,
   entrada: ZonaVisual,
-  mascara: Path2D,
-  imagenes: Record<string, HTMLImageElement> = {},
+  mascara: MascaraZona,
+  imagenes: Record<string, CanvasImageSource & { width: number; height: number }> = {},
 ) {
   if (canvas.width !== TAMANO) canvas.width = TAMANO;
   if (canvas.height !== TAMANO) canvas.height = TAMANO;
-  const ctx = canvas.getContext("2d");
+  // La textura se copia a WebGL tras cada edición: evita una lectura GPU→CPU implícita.
+  const ctx = canvas.getContext("2d", { willReadFrequently: true, alpha: false });
   if (!ctx) throw new Error("Canvas 2D no disponible");
   ctx.clearRect(0, 0, TAMANO, TAMANO);
   ctx.fillStyle = entrada.color;
   ctx.fillRect(0, 0, TAMANO, TAMANO);
   ctx.save();
-  ctx.clip(mascara, "evenodd");
+  ctx.clip(mascara.path, "evenodd");
   ctx.fillStyle = entrada.color;
   ctx.fillRect(0, 0, TAMANO, TAMANO);
   const espalda = id === "camiseta.espalda";
-  // Los algoritmos originales operan en paneles de 512 px; se normalizan al atlas.
+  // El patrón usa la superficie completa; el imprimible solo afecta texto e imágenes.
   const area = posicionTexto(id, 0, 0);
-  const x = area ? area.x - area.ancho * 0.35 : 0;
-  const y = area ? area.y - area.alto * 0.25 : 0;
-  const w = area ? area.ancho * 1.7 : TAMANO;
-  const h = area ? area.alto * 1.6 : TAMANO;
-  drawPattern(ctx, x, y, w, h, entrada.patron, entrada.secundario, entrada.vivos);
+  const { x, y, ancho, alto } = mascara.bounds;
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.scale(ancho / 512, alto / 512);
+  drawPattern(ctx, 0, 0, 512, 512, entrada.patron, entrada.secundario, entrada.vivos);
   if (entrada.patron === "esports") {
-    ctx.save();
-    ctx.translate(x, y);
-    ctx.scale(w / 512, h / 512);
     if (id.includes("manga")) {
       ctx.translate(0, -512);
       drawEsportsSleeve(ctx, entrada.vivos);
     } else drawEsportsTorso(ctx, 0, espalda, entrada.secundario, entrada.vivos);
-    ctx.restore();
   }
+  ctx.restore();
   if (area) {
     ctx.beginPath();
     ctx.rect(area.x, area.y, area.ancho, area.alto);

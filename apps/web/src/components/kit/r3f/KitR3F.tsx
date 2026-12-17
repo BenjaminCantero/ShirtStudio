@@ -5,6 +5,7 @@ import {
   Component,
   forwardRef,
   useEffect,
+  useCallback,
   useImperativeHandle,
   useMemo,
   useRef,
@@ -23,6 +24,7 @@ import {
   type BufferGeometry,
 } from "three";
 import type { OrbitControls as Controls } from "three-stdlib";
+import { cargarImagen } from "@/lib/composicion/imagenes";
 import { cargarMascaras, componerZona } from "@/lib/composicion/canvas";
 import { zonas, zonasAfectadas, type KitVisualInput } from "@/lib/composicion/zonas";
 import type { KitCanvas3DHandle, KitCanvas3DProps } from "../kit3d/KitCanvas3D";
@@ -62,7 +64,15 @@ function Progreso() {
   );
 }
 
-function Modelo({ url, entrada }: { url: string; entrada: KitVisualInput }) {
+function Modelo({
+  url,
+  entrada,
+  onEstado,
+}: {
+  url: string;
+  entrada: KitVisualInput;
+  onEstado: (url: string, mensaje: string) => void;
+}) {
   const [error, setError] = useState<unknown>(null);
   const gltf = useGLTF(url, false, true, (loader) => loader.setMeshoptDecoder(MeshoptDecoder));
   const [objeto] = useState(() => {
@@ -85,31 +95,31 @@ function Modelo({ url, entrada }: { url: string; entrada: KitVisualInput }) {
     let cancelado = false;
     const inicio = performance.now();
     void (async () => {
-      const mascaras = await cargarMascaras();
-      await document.fonts.ready;
-      const imagenes: Record<string, HTMLImageElement> = {};
-      await Promise.all(
-        Object.values(entrada.zonas)
-          .flatMap((z) => [z.logo, z.sponsor])
-          .filter((u): u is string => Boolean(u))
-          .map(async (url) => {
-            const img = new Image();
-            img.crossOrigin = "anonymous";
-            img.src = url;
-            try {
-              await img.decode();
-              imagenes[url] = img;
-            } catch {
-              /* El control permite sustituir un logo inválido. */
-            }
-          }),
-      );
-      if (cancelado) return;
       const afectadas = zonasAfectadas(anterior.current, entrada).filter(
         (id) => objeto.getObjectByName(zonas.find((zona) => zona.id === id)!.malla) instanceof Mesh,
       );
-      anterior.current = entrada;
       if (afectadas.length === 0) return;
+      const mascaras = await cargarMascaras();
+      await document.fonts.ready;
+      const imagenes: Record<string, HTMLCanvasElement> = {};
+      const fallos: string[] = [];
+      const urls = [
+        ...new Set(
+          afectadas
+            .flatMap((id) => [entrada.zonas[id]!.logo, entrada.zonas[id]!.sponsor])
+            .filter((u): u is string => Boolean(u)),
+        ),
+      ];
+      await Promise.all(
+        urls.map(async (url) => {
+          try {
+            imagenes[url] = await cargarImagen(url);
+          } catch (error) {
+            fallos.push(error instanceof Error ? error.message : "Logo no disponible.");
+          }
+        }),
+      );
+      if (cancelado) return;
       for (const id of afectadas) {
         const zona = zonas.find((z) => z.id === id)!;
         const malla = objeto.getObjectByName(zona.malla);
@@ -128,6 +138,9 @@ function Modelo({ url, entrada }: { url: string; entrada: KitVisualInput }) {
         componerZona(textura.image, id, entrada.zonas[id]!, mascaras[id]!, imagenes);
         textura.needsUpdate = true;
       }
+      if (cancelado) return;
+      anterior.current = entrada;
+      onEstado(url, fallos.join(" ") || "Kit 3D listo.");
       invalidate();
       requestAnimationFrame(() => {
         if (!cancelado)
@@ -143,7 +156,7 @@ function Modelo({ url, entrada }: { url: string; entrada: KitVisualInput }) {
     return () => {
       cancelado = true;
     };
-  }, [entrada, objeto, invalidate]);
+  }, [entrada, objeto, invalidate, onEstado, url]);
   useEffect(
     () => () => {
       Object.values(texturas.current).forEach((t) => t.dispose());
@@ -232,6 +245,11 @@ export interface KitVisualViewerProps extends Interaccion {
 export const KitVisualViewer = forwardRef<KitCanvas3DHandle, KitVisualViewerProps>(
   function KitVisualViewer(props, ref) {
     const { entrada } = props;
+    const [estados, setEstados] = useState<Record<string, string>>({});
+    const onEstado = useCallback(
+      (url: string, mensaje: string) => setEstados((prev) => ({ ...prev, [url]: mensaje })),
+      [],
+    );
     // La identidad depende de valores visuales; la órbita no recompone las zonas.
     const clave = JSON.stringify(entrada);
     const visual = useMemo(() => JSON.parse(clave) as KitVisualInput, [clave]);
@@ -260,8 +278,12 @@ export const KitVisualViewer = forwardRef<KitCanvas3DHandle, KitVisualViewerProp
             <directionalLight position={[2, 3, 4]} intensity={2} />
             <directionalLight position={[-2, 1, -3]} intensity={1.5} />
             <Suspense fallback={null}>
-              {visual.camiseta && <Modelo url="/models/tshirt.glb" entrada={visual} />}
-              {visual.short && <Modelo url="/models/short.glb" entrada={visual} />}
+              {visual.camiseta && (
+                <Modelo url="/models/tshirt.glb" entrada={visual} onEstado={onEstado} />
+              )}
+              {visual.short && (
+                <Modelo url="/models/short.glb" entrada={visual} onEstado={onEstado} />
+              )}
             </Suspense>
             <Camara
               ref={ref}
@@ -273,6 +295,13 @@ export const KitVisualViewer = forwardRef<KitCanvas3DHandle, KitVisualViewerProp
           </Canvas>
         </ErrorVisor>
         <Progreso />
+        <p
+          role="status"
+          aria-live="polite"
+          className="absolute bottom-5 left-0 right-0 text-center text-xs"
+        >
+          {[...new Set(Object.values(estados))].join(" ")}
+        </p>
       </div>
     );
   },
