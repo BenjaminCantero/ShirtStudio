@@ -1299,10 +1299,6 @@ def write_metadata(shirt, shorts, folder):
                     "malla": {"archivo": "tejido-malla-normal.webp",
                               "repeticion": round(1 / (WEAVE_TILE_M * SCALE), 2)},
                 },
-                "mapas": {"normal": {"camiseta": TEXTURES["camiseta"]["normal"], "short": TEXTURES["short"]["normal"]},
-                          "ao": {"camiseta": TEXTURES["camiseta"]["ao"], "short": TEXTURES["short"]["ao"]},
-                          "malla": {"archivo": "tejido-malla-normal.webp",
-                                    "repeticion": round(1 / (WEAVE_TILE_M * SCALE), 2)}},
                 "texturas": textures,
                 "zonas": zones,
                 "nota": "Áreas conservadoras de esta geometría; pendientes de aceptación visual del catálogo. Mangas: color/patrón; cuello: solo color. U del torso usa desarrollo por arco de sección."}
