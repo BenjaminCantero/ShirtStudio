@@ -321,6 +321,34 @@ describe("Contrato Zod del kit", () => {
     expect(validateKitDesign(input, template).success).toBe(false);
     expect(JSON.stringify(input)).toBe(before);
   });
+  it.each(["text", "nombre"] as const)("rechaza font_size fuera de rango en %s", (type) => {
+    for (const font_size of [-0.1, 0, 1.1, NaN, Infinity]) {
+      expect(LayerSchema.safeParse({ ...layer(type), font_size }).success).toBe(false);
+    }
+  });
+  it("rechaza patrones permitidos duplicados en cada pieza", () => {
+    for (const pieceIndex of [0, 1]) {
+      const template = metadata();
+      const piece = template.pieces[pieceIndex]!;
+      piece.allowed_patterns.push(piece.allowed_patterns[0]!);
+      expect(() => TemplateMetadataSchema.parse(template)).toThrow(
+        "Patrones permitidos duplicados",
+      );
+    }
+  });
+  it("rechaza capacidades de capa duplicadas en cada zona", () => {
+    const template = metadata();
+    for (const piece of template.pieces) {
+      for (const zone of piece.zones) {
+        const duplicate = structuredClone(template);
+        const target = duplicate.pieces.flatMap((p) => p.zones).find((z) => z.id === zone.id)!;
+        target.allowed_layer_types.push(target.allowed_layer_types[0]!);
+        expect(() => TemplateMetadataSchema.parse(duplicate)).toThrow(
+          "Tipos de capa permitidos duplicados",
+        );
+      }
+    }
+  });
   it("rechaza metadatos contradictorios y objetos extra", () => {
     const template = metadata();
     expect(TemplateMetadataSchema.safeParse({ ...template, extra: true }).success).toBe(false);
@@ -409,8 +437,11 @@ describe("Migración versionada v1 → v2", () => {
     expect(migrateKitDesign(migrated, template, options)).toEqual(migrated);
     expect(JSON.stringify(input)).toBe(before);
   });
-  it("crea base cuando falta y preserva orden histórico", () => {
+  it("crea base cuando falta, conserva orden relativo y renumera índices con huecos", () => {
     const { template, input, options } = fixture();
+    input.layers.forEach((layer, index) => {
+      layer.layer_index = 10 + index * 20;
+    });
     input.layers = input.layers.slice(1).reverse();
     const migrated = migrateKitDesign(input, template, options);
     expect(migrated.layers[0]).toMatchObject({
@@ -419,6 +450,7 @@ describe("Migración versionada v1 → v2", () => {
       visible: true,
     });
     expect(migrated.layers.map((l) => l.type)).toEqual(["color_base", "text", "image"]);
+    expect(migrated.layers.map((l) => l.layer_index)).toEqual([0, 1, 2]);
   });
   it("rechaza versión desconocida, payload desconocido y plantilla con short", () => {
     const { template, input, options } = fixture();

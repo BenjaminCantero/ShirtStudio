@@ -155,6 +155,8 @@ export const TemplateMetadataSchema = z
     );
     for (const piece of template.pieces) {
       unique(piece.regions, "Regiones");
+      unique(piece.allowed_patterns, "Patrones permitidos");
+      for (const zone of piece.zones) unique(zone.allowed_layer_types, "Tipos de capa permitidos");
       const required = piece.kind === "camiseta" ? ["frente", "espalda"] : ["short"];
       for (const role of required) {
         if (!piece.zones.some((zone) => zone.role === role))

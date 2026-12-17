@@ -27,13 +27,14 @@ export interface KitEditorState {
   setPattern: (
     pieceId: string,
     pattern: Pattern | null,
-    colors?: { secondary_color: string; accent_color: string },
+    properties?: { secondary_color?: string; accent_color?: string; opacity?: number },
   ) => void;
   setName: (pieceId: string, content: string) => void;
   setNumber: (pieceId: string, zoneId: string, content: string) => void;
   addLayer: (layer: Layer) => void;
   editLayer: (id: string, patch: Record<string, unknown>) => void;
   moveLayer: (id: string, transform: Transform) => void;
+  moveLayerToZone: (id: string, zoneId: string) => void;
   reorderLayers: (ids: string[]) => void;
   setLayerVisible: (id: string, visible: boolean) => void;
   deleteLayer: (id: string) => void;
@@ -99,7 +100,7 @@ export function createKitEditorStore(
               l.piece_id === pieceId &&
               (type === "nombre" || ("zone_id" in l && l.zone_id === zoneId)),
           );
-          if (!content) {
+          if (!content.trim()) {
             if (current) get().deleteLayer(current.id);
             return;
           }
@@ -140,7 +141,7 @@ export function createKitEditorStore(
             const layer = base(pieceId);
             get().editLayer(layer.id, { regions: { ...layer.regions, [regionId]: color } });
           },
-          setPattern: (pieceId, kind, colors) => {
+          setPattern: (pieceId, kind, properties) => {
             const current = get().design.layers.find(
               (l) => l.type === "patron" && l.piece_id === pieceId,
             );
@@ -149,7 +150,7 @@ export function createKitEditorStore(
               return;
             }
             if (current) {
-              get().editLayer(current.id, { kind, ...colors });
+              get().editLayer(current.id, { kind, ...properties });
               return;
             }
             get().addLayer({
@@ -160,9 +161,9 @@ export function createKitEditorStore(
               layer_index: nextIndex(),
               visible: true,
               kind,
-              opacity: 1,
-              secondary_color: colors?.secondary_color ?? base(pieceId).color,
-              accent_color: colors?.accent_color ?? base(pieceId).color,
+              opacity: properties?.opacity ?? 1,
+              secondary_color: properties?.secondary_color ?? base(pieceId).color,
+              accent_color: properties?.accent_color ?? base(pieceId).color,
             });
           },
           setName: (pieceId, content) => {
@@ -177,17 +178,28 @@ export function createKitEditorStore(
           editLayer: (id, patch) => {
             const original = find(id);
             if (
-              ["id", "type", "schema_version", "piece_id", "layer_index"].some(
+              ["id", "type", "schema_version", "piece_id", "zone_id", "layer_index"].some(
                 (key) => key in patch,
               )
             )
-              throw new Error("Identidad, tipo y orden se editan mediante sus acciones");
+              throw new Error("Identidad, tipo, zona y orden se editan mediante sus acciones");
             commit({
               ...get().design,
               layers: get().design.layers.map((l) => (l === original ? { ...l, ...patch } : l)),
             });
           },
           moveLayer: (id, transform) => get().editLayer(id, { transform }),
+          moveLayerToZone: (id, zoneId) => {
+            const original = find(id);
+            if (!("zone_id" in original)) throw new Error("Esta capa no admite cambio de zona");
+            const piece = template.pieces.find((p) => p.zones.some((z) => z.id === zoneId));
+            if (!piece) throw new Error("Zona inexistente");
+            layers(
+              get().design.layers.map((layer) =>
+                layer === original ? { ...layer, piece_id: piece.id, zone_id: zoneId } : layer,
+              ),
+            );
+          },
           reorderLayers: (ids) => {
             const localized = get().design.layers.filter((l) => "zone_id" in l);
             if (
@@ -210,8 +222,19 @@ export function createKitEditorStore(
             layers(get().design.layers.filter((l) => l.id !== id));
             if (get().view.selectedLayerId === id) get().setView({ selectedLayerId: null });
           },
-          duplicateLayer: (id) =>
-            get().addLayer({ ...find(id), id: newId(), layer_index: nextIndex() }),
+          duplicateLayer: (id) => {
+            const layer = find(id);
+            const errors: Partial<Record<Layer["type"], string>> = {
+              color_base: "No se puede duplicar la base obligatoria",
+              patron: "No se puede duplicar el patrón: máximo uno por pieza",
+              nombre: "No se puede duplicar el nombre: máximo uno por camiseta",
+              dorsal: "No se puede duplicar el dorsal: máximo uno por zona",
+              escudo: "No se puede duplicar el escudo: máximo uno por zona",
+            };
+            const error = errors[layer.type];
+            if (error) throw new Error(error);
+            get().addLayer({ ...layer, id: newId(), layer_index: nextIndex() });
+          },
           beginDrag: (id) => {
             if (get().drag) throw new Error("Ya hay un arrastre activo");
             if (!("zone_id" in find(id))) throw new Error("Esta capa no admite arrastre");

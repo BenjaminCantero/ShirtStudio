@@ -19,6 +19,8 @@ manifiesto completo de GLB/UV. Declara piezas, zonas, roles, capacidades, region
 patrones, fuentes, dimensiones físicas y posiciones deportivas iniciales. Los
 IDs de pieza/zona/región son estables; el UUID identifica la plantilla y cada capa.
 No se deduce una zona de una etiqueta de interfaz.
+Los patrones permitidos de cada pieza y los tipos de capa permitidos de cada
+zona deben ser únicos, igual que regiones, fuentes e identificadores.
 
 Las comprobaciones que necesitan recursos externos entran mediante
 `KitValidationContext`: `intersectsPrintable` debe usar máscara y métricas reales;
@@ -41,7 +43,9 @@ fuente ni conversión de texto libre a nombre/dorsal.
 Se requiere una plantilla de camiseta sin short y con la misma identidad/versión
 histórica. La migración crea exactamente una base, conserva IDs, visibilidad,
 contenido, referencias a assets y transformaciones, resuelve las zonas y conserva
-el orden relativo mediante índices globales contiguos. Rechaza duplicados y
+el orden relativo de las capas localizadas. Renumera `layer_index` de forma
+contigua desde cero, con la base primero; no conserva los valores numéricos
+históricos de los índices. Rechaza duplicados y
 valida el resultado v2 antes de devolverlo; no realiza escrituras.
 
 `kitDesignFromPreset` convierte los presets previos con metadatos e IDs inyectados.
@@ -82,10 +86,27 @@ se serializa.
 
 Hay acciones para base/regiones, patrón, nombre/dorsales independientes, añadir,
 editar, mover, reordenar, ocultar, borrar y duplicar capas. Nombre/dorsal vacío
-elimina la capa opcional. Las bases no se borran ni duplican. Reordenar recibe
+o compuesto solo por espacios elimina la capa opcional; el contenido no vacío
+se conserva sin recortar. Las bases no se borran ni duplican. Patrón, nombre,
+dorsal y escudo tampoco se duplican, por sus máximos por pieza o zona, y la acción
+devuelve un error explícito en español. Reordenar recibe
 todos los IDs de capas localizadas; base y patrón conservan su función reservada
 en la composición. Ocultar la base mantiene su capa: el futuro compositor debe
 usar el color inicial de plantilla como fallback opaco.
+
+`editLayer` bloquea cambios de identidad, tipo, pieza, zona y orden.
+`moveLayerToZone(id, zoneId)` cambia explícitamente la zona y su pieza de destino,
+conservando la transformación normalizada, y valida capacidades, área imprimible,
+reglas por rol y máximos de tipo/zona antes de confirmar. Nombre solo admite
+espalda de camiseta, dorsal frente/espalda/short y escudo frente/short/manga
+habilitada. Base y patrón no admiten esta acción.
+
+`setPattern(pieceId, kind, properties?)` permite colores secundarios/de acento y
+`opacity` opcionales. Al crear una capa, cada color omitido toma el color base
+actual de esa pieza y la opacidad omitida vale `1`. Al editar un patrón existente,
+los campos omitidos conservan su valor; la opacidad acepta `[0,1]` y se valida
+igual que el resto del diseño. `kind: null` elimina el patrón y la ausencia de
+capa equivale a sólido.
 
 ## Pruebas y trabajo pendiente
 

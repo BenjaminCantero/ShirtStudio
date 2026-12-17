@@ -65,6 +65,168 @@ describe("Seeds del catálogo actual", () => {
 });
 
 describe("Store de kit con Zustand y zundo", () => {
+  it("mueve explícitamente entre zonas y piezas, conserva transformación y permite undo/redo", () => {
+    const { store } = fixture();
+    const state = store.getState();
+    const added = text(10);
+    state.addLayer(added);
+    state.moveLayerToZone(added.id, "camiseta.espalda");
+    expect(store.getState().design.layers.find((l) => l.id === added.id)).toMatchObject({
+      zone_id: "camiseta.espalda",
+      transform: added.transform,
+    });
+    state.moveLayerToZone(added.id, "short");
+    expect(store.getState().design.layers.find((l) => l.id === added.id)).toMatchObject({
+      piece_id: "short",
+      zone_id: "short",
+      transform: added.transform,
+    });
+    state.undo();
+    expect(store.getState().design.layers.find((l) => l.id === added.id)).toMatchObject({
+      piece_id: "camiseta",
+      zone_id: "camiseta.espalda",
+    });
+    state.redo();
+    expect(store.getState().design.layers.find((l) => l.id === added.id)).toMatchObject({
+      piece_id: "short",
+      zone_id: "short",
+    });
+  });
+  it("bloquea parches de zona y rechaza cambios incompatibles sin modificar diseño ni historial", () => {
+    const { seed } = fixture();
+    const template = structuredClone(seed.template);
+    const shirt = template.pieces[0]!;
+    shirt.zones[0]!.allowed_layer_types.push("nombre");
+    shirt.zones[1]!.allowed_layer_types.push("escudo");
+    shirt.zones.push({ ...structuredClone(shirt.zones[0]!), id: "camiseta.manga", role: "manga" });
+    shirt.zones.push({
+      ...structuredClone(shirt.zones[0]!),
+      id: "camiseta.cuello",
+      role: "cuello",
+      allowed_layer_types: ["image"],
+    });
+    const store = createKitEditorStore(seed.design, template, { newId });
+    const state = store.getState();
+    const added = text(10);
+    const crest: Layer = {
+      id: newId(),
+      type: "escudo",
+      piece_id: "camiseta",
+      zone_id: "camiseta.frente",
+      schema_version: 2,
+      visible: true,
+      layer_index: 11,
+      asset_id: newId(),
+      opacity: 1,
+      transform: added.transform,
+    };
+    state.addLayer(added);
+    state.addLayer(crest);
+    state.setNumber("camiseta", "camiseta.frente", "07");
+    const name = store.getState().design.layers.find((l) => l.type === "nombre")!;
+    const number = store
+      .getState()
+      .design.layers.find((l) => l.type === "dorsal" && l.zone_id === "camiseta.espalda")!;
+    const base = store.getState().design.layers.find((l) => l.type === "color_base")!;
+    const pattern = store.getState().design.layers.find((l) => l.type === "patron")!;
+    state.setBaseColor("short", "#FFFFFF");
+    state.undo();
+    const before = store.getState().design;
+    const past = [...store.temporal.getState().pastStates];
+    const future = [...store.temporal.getState().futureStates];
+    const cases: [() => void, string][] = [
+      [() => state.editLayer(added.id, { zone_id: "camiseta.espalda" }), "zona"],
+      [() => state.moveLayerToZone(base.id, "short"), "no admite cambio de zona"],
+      [() => state.moveLayerToZone(pattern.id, "short"), "no admite cambio de zona"],
+      [() => state.moveLayerToZone(added.id, "ausente"), "Zona inexistente"],
+      [() => state.moveLayerToZone(added.id, "camiseta.cuello"), "Tipo no permitido"],
+      [() => state.moveLayerToZone(name.id, "camiseta.frente"), "espalda de camiseta"],
+      [() => state.moveLayerToZone(number.id, "camiseta.manga"), "Zona de dorsal no permitida"],
+      [() => state.moveLayerToZone(number.id, "camiseta.frente"), "Límite de tipo"],
+      [() => state.moveLayerToZone(crest.id, "camiseta.espalda"), "Zona de escudo no permitida"],
+    ];
+    cases.forEach(([action, error]) => expect(action).toThrow(error));
+    expect(store.getState().design).toBe(before);
+    expect(store.temporal.getState().pastStates).toEqual(past);
+    expect(store.temporal.getState().futureStates).toEqual(future);
+  });
+  it("rechaza duplicar cada tipo de máximo uno con un mensaje específico en español", () => {
+    const { store } = fixture();
+    const state = store.getState();
+    const crest: Layer = {
+      id: newId(),
+      type: "escudo",
+      piece_id: "camiseta",
+      zone_id: "camiseta.frente",
+      schema_version: 2,
+      visible: true,
+      layer_index: 10,
+      asset_id: newId(),
+      opacity: 1,
+      transform: text(11).transform,
+    };
+    state.addLayer(crest);
+    const before = store.getState().design;
+    const past = [...store.temporal.getState().pastStates];
+    for (const [type, message] of [
+      ["color_base", "base obligatoria"],
+      ["patron", "patrón: máximo uno por pieza"],
+      ["nombre", "nombre: máximo uno por camiseta"],
+      ["dorsal", "dorsal: máximo uno por zona"],
+      ["escudo", "escudo: máximo uno por zona"],
+    ] as const) {
+      const layer = before.layers.find((l) => l.type === type)!;
+      expect(() => state.duplicateLayer(layer.id)).toThrow(message);
+    }
+    expect(store.getState().design).toBe(before);
+    expect(store.temporal.getState().pastStates).toEqual(past);
+  });
+  it("elimina nombre y dorsal de solo espacios sin recortar contenido no vacío", () => {
+    const { store } = fixture();
+    const state = store.getState();
+    state.setName("camiseta", "   ");
+    state.setNumber("camiseta", "camiseta.espalda", " \u00a0 ");
+    expect(
+      store.getState().design.layers.some((l) => l.type === "nombre" || l.type === "dorsal"),
+    ).toBe(false);
+    state.setName("camiseta", "   ");
+    state.setNumber("camiseta", "camiseta.espalda", "   ");
+    expect(store.temporal.getState().pastStates).toHaveLength(2);
+    state.setName("camiseta", " José ");
+    expect(store.getState().design.layers.find((l) => l.type === "nombre")).toMatchObject({
+      content: " José ",
+    });
+  });
+  it("setPattern permite opacidad y conserva los valores omitidos al editar", () => {
+    const { store } = fixture();
+    const state = store.getState();
+    state.setPattern("camiseta", null);
+    state.setBaseColor("camiseta", "#123456");
+    state.setPattern("camiseta", "hex");
+    const pattern = () =>
+      store.getState().design.layers.find((l) => l.type === "patron" && l.piece_id === "camiseta");
+    expect(pattern()).toMatchObject({
+      secondary_color: "#123456",
+      accent_color: "#123456",
+      opacity: 1,
+    });
+    state.setPattern("camiseta", "bandas", { secondary_color: "#ABCDEF", opacity: 0 });
+    state.setPattern("camiseta", "hex");
+    expect(pattern()).toMatchObject({
+      secondary_color: "#ABCDEF",
+      accent_color: "#123456",
+      opacity: 0,
+    });
+    state.setPattern("camiseta", "hex", { opacity: 0.4 });
+    expect(pattern()).toMatchObject({ opacity: 0.4 });
+    const before = store.getState().design;
+    expect(() => state.setPattern("camiseta", "hex", { opacity: 1.1 })).toThrow();
+    expect(store.getState().design).toBe(before);
+    state.setPattern("short", "solido", { opacity: 0.2 });
+    expect(
+      store.getState().design.layers.find((l) => l.type === "patron" && l.piece_id === "short"),
+    ).toMatchObject({ opacity: 0.2 });
+  });
   it("aplica color, regiones, patrón, nombre y dorsal como ediciones independientes", () => {
     const { store } = fixture();
     const state = store.getState();
