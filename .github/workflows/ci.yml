@@ -75,7 +75,8 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version-file: .nvmrc
-          cache: pnpm
+          # audit lee el lockfile sin instalar ni crear el store de pnpm.
+          package-manager-cache: false
       # Umbral high: falla con high/critical. Las moderate (hoy: glob/minimatch transitivos
       # de dev-tools) generarían ruido sin arreglo disponible y bloquearían PRs; se revisan a mano.
       - run: pnpm audit --audit-level=high
