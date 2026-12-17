@@ -26,6 +26,8 @@ export class DevUserGuard implements CanActivate {
   constructor(@Inject(ENV) private readonly env: Env) {}
 
   canActivate(context: ExecutionContext): boolean {
+    // Sin DEV_FIXED_USER=1 no hay identidad: toda ruta protegida responde 401.
+    if (!this.env.devFixedUser) throw new UnauthorizedException("No autenticado");
     const request = context.switchToHttp().getRequest<AuthedRequest>();
     request.user = { id: this.env.devUser.id };
     return true;

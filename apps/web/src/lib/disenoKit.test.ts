@@ -61,3 +61,78 @@ describe("adaptador Diseno ↔ KitDesign", () => {
     }
   });
 });
+
+describe("round-trip Diseno → KitDesign → JSON → Diseno (sin pérdida de datos)", () => {
+  const casos: [string, Diseno][] = [
+    ["dorsal con cero y nombre acentuado", { ...editado, numero: "00", nombre: "NÚÑEZ" }],
+    ["cada tipografía", { ...editado, fuente: "barlow-condensed" }],
+    ["sin contorno (automático)", { ...editado, contorno: null, grosorContorno: 0 }],
+    ["grosor máximo", { ...editado, grosorContorno: 0.02 }],
+    ["nombre de 12 caracteres", { ...editado, nombre: "ABCDEFGHIJKL" }],
+    ["un solo dígito", { ...editado, numero: "9" }],
+    ["sin nombre", { ...editado, nombre: "" }],
+    [
+      "sin dorsal ni nombre",
+      {
+        ...editado,
+        nombre: "",
+        numero: "",
+        contorno: null,
+        grosorContorno: 0.005,
+        fuente: "bebas-neue",
+      },
+    ],
+  ];
+  for (const patron of ["solido", "franjas", "bandas", "hex", "esports"] as const)
+    casos.push([`patrón ${patron}`, { ...editado, patron }]);
+
+  it.each(casos)("%s", (_nombre, diseno) => {
+    const kit = disenoAKit(diseno, conjunto);
+    const viaJson = JSON.parse(JSON.stringify(kit)) as typeof kit;
+    expect(kitADiseno(viaJson, conjunto)).toEqual(diseno);
+  });
+
+  it("colores en mayúsculas vuelve en minúsculas (misma apariencia)", () => {
+    const d = {
+      ...editado,
+      colores: { ...editado.colores, cuerpo: "#FF0000" },
+      contorno: "#FFFFFF",
+    };
+    const back = kitADiseno(disenoAKit(d, conjunto), conjunto);
+    expect(back.colores.cuerpo).toBe("#ff0000");
+    expect(back.contorno).toBe("#ffffff");
+  });
+
+  it("un nombre cortado a mitad de un emoji no rompe el guardado", () => {
+    const cortado = "ABCDEFGHIJK😀".slice(0, 12); // 11 letras + sustituto suelto
+    expect(() => disenoAKit({ ...editado, nombre: cortado }, conjunto)).not.toThrow();
+    expect(kitADiseno(disenoAKit({ ...editado, nombre: cortado }, conjunto), conjunto).nombre).toBe(
+      "ABCDEFGHIJK",
+    );
+  });
+
+  it("límite conocido: sin dorsal el contorno no se persiste (el esquema solo lo guarda en el dorsal)", () => {
+    const d = { ...editado, numero: "", contorno: "#ffffff", grosorContorno: 0.01 };
+    const back = kitADiseno(disenoAKit(d, conjunto), conjunto);
+    expect(back.contorno).toBeNull();
+    expect(back.nombre).toBe(d.nombre);
+  });
+
+  it("round-trip de colores en cada plantilla con su tipo", () => {
+    for (const p of PLANTILLAS) {
+      const d: Diseno = {
+        ...editado,
+        colores: { cuerpo: "#101010", mangas: "#202020", vivos: "#303030", short: "#404040" },
+      };
+      const back = kitADiseno(disenoAKit(d, p), p);
+      if (p.tipo !== "short")
+        expect(back.colores).toMatchObject({
+          cuerpo: "#101010",
+          mangas: "#202020",
+          vivos: "#303030",
+        });
+      if (p.tipo !== "camiseta") expect(back.colores.short).toBe("#404040");
+      if (p.tipo === "short") expect(back.colores.vivos).toBe("#303030");
+    }
+  });
+});

@@ -19,6 +19,8 @@ export interface DesignPage {
 }
 
 export interface CreateDesignBody {
+  /** UUID generado por el cliente: reintentos y dobles envíos no duplican (409 si ya existe). */
+  id?: string;
   nombre: string;
   datos: unknown;
   miniatura?: string | null;

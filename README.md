@@ -27,7 +27,9 @@ La API (`apps/api`) guarda los diseños en PostgreSQL con Prisma 7 (`prisma/sche
 
 Las credenciales del `.env.example` son **solo de desarrollo local**, nunca reales. Si el puerto 5432 está ocupado, cambia `POSTGRES_HOST_PORT` y el puerto de `DATABASE_URL` a la vez.
 
-**Usuario de prueba.** Aún no hay autenticación: la API trata todas las peticiones como del usuario `DEV_USER_ID` / `DEV_USER_EMAIL` / `DEV_USER_NAME` (variables de `.env`, con valores por defecto). Toda la identidad pasa por `apps/api/src/auth/current-user.ts` (`DevUserGuard` + `@CurrentUser()`): para auth real se sustituye ese guard y nada más. El servicio ya filtra por dueño en cada consulta (un diseño ajeno responde 404).
+**Usuario de prueba.** Aún no hay autenticación. El usuario fijo es **opt-in**: sin `DEV_FIXED_USER=1` cada endpoint de diseños responde **401**, y con `NODE_ENV=production` la API **se niega a arrancar** si `DEV_FIXED_USER=1`. Activado, la API trata todas las peticiones como del usuario `DEV_USER_ID` / `DEV_USER_EMAIL` / `DEV_USER_NAME` (variables de `.env`, con valores por defecto). Toda la identidad pasa por `apps/api/src/auth/current-user.ts` (`DevUserGuard` + `@CurrentUser()`): para auth real se sustituye ese guard y nada más. El servicio ya filtra por dueño en cada consulta (un diseño ajeno responde 404).
+
+**Endurecimiento de la API.** `helmet` en todas las respuestas; rate limiting por IP con `@nestjs/throttler` (`RATE_LIMIT_MAX` peticiones cada `RATE_LIMIT_TTL_MS` ms, por defecto 120/60 s; `/health` exento, 429 al superarlo); CORS restringido a `CORS_ORIGIN` (origen exacto; `*` se rechaza y, vacío, no se emiten cabeceras CORS); los errores inesperados devuelven un 500 genérico y los del parser (413, JSON roto) un JSON sin stack trace ni detalles de Prisma. `POST` acepta un `id` (UUID) opcional generado por el cliente: un reintento o doble envío da 409 en vez de duplicar.
 
 **API REST `/api/v1/designs`** (JSON, cuerpo máx. `API_BODY_LIMIT`, 1 MB por defecto):
 

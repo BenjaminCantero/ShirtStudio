@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import {
+  ConflictException,
   Injectable,
   InternalServerErrorException,
   Logger,
@@ -106,15 +107,28 @@ export class DesignsService {
 
   async create(userId: string, input: CreateDesignInput): Promise<DesignDto> {
     const datos = this.normalize(input.datos);
-    const row = await this.prisma.design.create({
-      data: {
-        userId,
-        nombre: input.nombre,
-        schemaVersion: CURRENT_VERSION,
-        datos,
-        miniatura: input.miniatura ?? null,
-      },
-    });
+    const row = await this.prisma.design
+      .create({
+        data: {
+          ...(input.id && { id: input.id }),
+          userId,
+          nombre: input.nombre,
+          schemaVersion: CURRENT_VERSION,
+          datos,
+          miniatura: input.miniatura ?? null,
+        },
+      })
+      .catch((error: unknown) => {
+        // Id ya usado (reintento o doble envío): 409, el cliente pasa a actualizar.
+        if (
+          typeof error === "object" &&
+          error !== null &&
+          "code" in error &&
+          error.code === "P2002"
+        )
+          throw new ConflictException("El diseño ya existe");
+        throw error;
+      });
     return this.toDto(row);
   }
 

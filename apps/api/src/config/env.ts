@@ -12,6 +12,10 @@ export interface Env {
   corsOrigins: string[];
   /** Tamaño máximo del cuerpo JSON (formato de body-parser, p. ej. "1mb"). */
   bodyLimit: string;
+  /** Opt-in explícito (DEV_FIXED_USER=1) al usuario fijo de pruebas. Prohibido en producción. */
+  devFixedUser: boolean;
+  /** Límite de peticiones por IP: `rateLimit.max` cada `rateLimit.ttlMs`. */
+  rateLimit: { ttlMs: number; max: number };
   /** Usuario fijo de pruebas hasta que exista autenticación real. */
   devUser: { id: string; email: string; nombre: string };
 }
@@ -56,8 +60,32 @@ export function loadEnv(source: NodeJS.ProcessEnv = process.env): Env {
   if (!/^\d+(\.\d+)?(b|kb|mb)$/i.test(bodyLimit))
     throw new Error(`API_BODY_LIMIT inválido (ej. 1mb): ${bodyLimit}`);
 
+  const devFixedUser = source.DEV_FIXED_USER?.trim() === "1";
+  if (devFixedUser && source.NODE_ENV?.trim() === "production")
+    throw new Error(
+      "DEV_FIXED_USER=1 está prohibido con NODE_ENV=production: el usuario fijo no tiene autenticación.",
+    );
+  const positiveInt = (key: string, fallback: number): number => {
+    const raw = source[key]?.trim();
+    if (!raw) return fallback;
+    const n = Number(raw);
+    if (!Number.isInteger(n) || n < 1) throw new Error(`${key} inválido (entero >= 1): ${raw}`);
+    return n;
+  };
+  const corsOrigins = (source.CORS_ORIGIN ?? "")
+    .split(",")
+    .map((o) => o.trim())
+    .filter(Boolean);
+  if (corsOrigins.includes("*"))
+    throw new Error("CORS_ORIGIN no admite '*': indica el origen exacto de la web.");
+
   return {
     bodyLimit,
+    devFixedUser,
+    rateLimit: {
+      ttlMs: positiveInt("RATE_LIMIT_TTL_MS", 60_000),
+      max: positiveInt("RATE_LIMIT_MAX", 120),
+    },
     devUser: {
       id: devUserId.toLowerCase(),
       email: (source.DEV_USER_EMAIL ?? DEFAULT_DEV_USER.email).trim(),
@@ -73,9 +101,6 @@ export function loadEnv(source: NodeJS.ProcessEnv = process.env): Env {
       forcePathStyle: (source.S3_FORCE_PATH_STYLE ?? "true").toLowerCase() !== "false",
     },
     apiPort,
-    corsOrigins: (source.CORS_ORIGIN ?? "")
-      .split(",")
-      .map((o) => o.trim())
-      .filter(Boolean),
+    corsOrigins,
   };
 }

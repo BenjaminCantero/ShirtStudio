@@ -34,6 +34,8 @@ export const API_BASE_URL = (process.env.NEXT_PUBLIC_API_URL ?? "http://localhos
 const MENSAJES: Record<number, string> = {
   400: "La solicitud no es válida.",
   404: "No se encontró el diseño.",
+  409: "El diseño ya existe.",
+  429: "Demasiadas solicitudes. Espera un momento e inténtalo de nuevo.",
   413: "El diseño es demasiado grande para guardarlo.",
   422: "El diseño no cumple el formato esperado.",
   500: "Error del servidor. Inténtalo de nuevo en unos minutos.",

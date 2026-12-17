@@ -17,6 +17,8 @@ const nombre = z
   .max(120, "Máximo 120 caracteres");
 
 export const CreateDesignSchema = z.strictObject({
+  /** Id generado por el cliente: hace idempotente el guardado (un reintento no duplica). */
+  id: z.uuid().optional(),
   nombre,
   datos: z.unknown().refine((v) => v !== undefined, "datos es obligatorio"),
   miniatura: miniatura.nullable().optional(),
@@ -31,7 +33,7 @@ export const UpdateDesignSchema = z
   .refine((v) => Object.values(v).some((x) => x !== undefined), "Indica al menos un campo");
 
 export const ListQuerySchema = z.strictObject({
-  page: z.coerce.number().int().min(1).default(1),
+  page: z.coerce.number().int().min(1).max(10_000).default(1),
   limit: z.coerce.number().int().min(1).max(50).default(20),
 });
 

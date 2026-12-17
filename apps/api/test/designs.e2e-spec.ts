@@ -20,6 +20,8 @@ const S3_DUMMY = {
 };
 for (const [k, v] of Object.entries(S3_DUMMY)) process.env[k] ??= v;
 process.env.API_BODY_LIMIT = "64kb";
+process.env.DEV_FIXED_USER = "1";
+process.env.RATE_LIMIT_MAX = "1000";
 // Usuario propio del e2e: nunca toca los diseños del usuario de desarrollo.
 process.env.DEV_USER_ID = "00000000-0000-4000-8000-0000000e2e01";
 process.env.DEV_USER_EMAIL = "e2e-dev@e2e.local";

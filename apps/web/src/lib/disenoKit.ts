@@ -32,13 +32,16 @@ export function plantillaDeKit(kit: Pick<KitDesign, "template_id" | "template_ve
 /** Colores hex en minúsculas, como los emite el selector de color del editor. */
 const minuscula = (c: string | undefined) => c?.toLowerCase();
 
+/** NFC y sin controles ni sustitutos sueltos (un `slice` a mitad de un emoji dejaría uno). */
+const textoValido = (t: string) => t.normalize("NFC").replace(/[\p{Cc}\p{Cf}\p{Cs}]/gu, "");
+
 export function disenoAKit(diseno: Diseno, plantilla: Plantilla): KitDesign {
   const template = plantillaMeta(plantilla.slug);
   const kit = kitDesignFromPreset(
     {
       colores: diseno.colores,
       patron: diseno.patron,
-      nombre: diseno.nombre,
+      nombre: textoValido(diseno.nombre),
       numero: diseno.numero,
     },
     template,
