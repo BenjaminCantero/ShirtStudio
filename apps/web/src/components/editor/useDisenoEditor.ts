@@ -2,6 +2,8 @@
 
 import { useCallback, useEffect, useMemo, useReducer } from "react";
 import type { KitPatron, KitVista } from "@/components/kit/KitPreview";
+import { GROSOR_POR_DEFECTO } from "@/lib/composicion/canvas";
+import { FUENTE_POR_DEFECTO } from "@/lib/composicion/fuentes";
 import type { KitColores, Plantilla } from "@/lib/plantillas";
 
 export type ZonaColor = keyof KitColores;
@@ -11,6 +13,12 @@ export interface Diseno {
   patron: KitPatron;
   numero: string;
   nombre: string;
+  /** `font_id` de las tipografías deportivas del visor. */
+  fuente: string;
+  /** Color de contorno de nombre/dorsal; null = automático (vivos o contraste). */
+  contorno: string | null;
+  /** Grosor del contorno, fracción del lienzo 0–0,02 (`outline_width` del esquema). */
+  grosorContorno: number;
 }
 
 interface State {
@@ -31,6 +39,9 @@ type Action =
   | { type: "patron"; value: KitPatron }
   | { type: "numero"; value: string }
   | { type: "nombre"; value: string }
+  | { type: "fuente"; value: string }
+  | { type: "contorno"; value: string | null }
+  | { type: "grosor"; value: number }
   | { type: "vista"; value: KitVista }
   | { type: "short"; value: boolean }
   | { type: "undo" }
@@ -69,6 +80,15 @@ function reducer(state: State, action: Action): State {
     case "nombre":
       if (state.present.nombre === action.value) return state;
       return edit(state, { ...state.present, nombre: action.value }, "nombre");
+    case "fuente":
+      if (state.present.fuente === action.value) return state;
+      return edit(state, { ...state.present, fuente: action.value }, "fuente");
+    case "contorno":
+      if (state.present.contorno === action.value) return state;
+      return edit(state, { ...state.present, contorno: action.value }, "contorno");
+    case "grosor":
+      if (state.present.grosorContorno === action.value) return state;
+      return edit(state, { ...state.present, grosorContorno: action.value }, "grosor");
     case "vista":
       return { ...state, vista: action.value };
     case "short":
@@ -109,6 +129,9 @@ function init(plantilla: Plantilla): State {
       patron: plantilla.preset.patron,
       numero: plantilla.preset.numero,
       nombre: plantilla.preset.nombre,
+      fuente: FUENTE_POR_DEFECTO,
+      contorno: null,
+      grosorContorno: GROSOR_POR_DEFECTO,
     },
     past: [],
     future: [],
@@ -163,6 +186,9 @@ export function useDisenoEditor(plantilla: Plantilla) {
       setPatron: (value: KitPatron) => dispatch({ type: "patron", value }),
       setNumero: (value: string) => dispatch({ type: "numero", value }),
       setNombre: (value: string) => dispatch({ type: "nombre", value }),
+      setFuente: (value: string) => dispatch({ type: "fuente", value }),
+      setContorno: (value: string | null) => dispatch({ type: "contorno", value }),
+      setGrosorContorno: (value: number) => dispatch({ type: "grosor", value }),
       setVista: (value: KitVista) => dispatch({ type: "vista", value }),
       setMostrarShort: (value: boolean) => dispatch({ type: "short", value }),
       marcarGuardado: () => dispatch({ type: "guardar" }),

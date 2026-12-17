@@ -3,6 +3,8 @@
 import { useId, useRef, useState, type KeyboardEvent } from "react";
 import { KitPreview, type KitPatron } from "@/components/kit/KitPreview";
 import { ColorSwatch } from "@/components/ui/ColorSwatch";
+import { Slider } from "@/components/ui/Slider";
+import { FUENTES } from "@/lib/composicion/fuentes";
 import { Input } from "@/components/ui/Input";
 import { Button } from "@/components/ui/Button";
 import { MonoLabel } from "@/components/ui/MonoLabel";
@@ -54,6 +56,73 @@ const HEX_RE = /^#[0-9a-f]{6}$/i;
 
 interface EyeDropperCtor {
   new (): { open: () => Promise<{ sRGBHex: string }> };
+}
+
+function EstiloTexto({ editor }: { editor: DisenoEditor }) {
+  const uid = useId();
+  const { diseno } = editor;
+  return (
+    <fieldset className="bg-surface-lowest border-outline-variant flex flex-col gap-3 rounded-xl border p-3">
+      <legend className="sr-only">Estilo del texto</legend>
+      <label htmlFor={`${uid}-fuente`} className="text-on-surface text-sm font-semibold">
+        Tipografía
+      </label>
+      <select
+        id={`${uid}-fuente`}
+        value={diseno.fuente}
+        onChange={(e) => editor.setFuente(e.target.value)}
+        className="bg-surface-high border-outline-variant text-on-surface rounded-md border px-2 py-2 text-sm"
+      >
+        {FUENTES.map((f) => (
+          <option key={f.id} value={f.id}>
+            {f.etiqueta}
+          </option>
+        ))}
+      </select>
+      <div className="flex items-center justify-between gap-2">
+        <span className="text-on-surface text-sm font-semibold">Contorno</span>
+        <button
+          type="button"
+          aria-pressed={diseno.contorno === null}
+          onClick={() => editor.setContorno(null)}
+          className={`rounded-md border px-2 py-1 font-mono text-[11px] ${
+            diseno.contorno === null
+              ? "border-primary text-primary"
+              : "border-outline-variant text-on-surface-variant"
+          }`}
+        >
+          Automático
+        </button>
+      </div>
+      <div className="flex flex-wrap gap-2.5 p-1">
+        {PALETA.map((c) => (
+          <ColorSwatch
+            key={c.hex}
+            color={c.hex}
+            label={`Contorno: ${c.nombre}`}
+            size="sm"
+            selected={diseno.contorno?.toLowerCase() === c.hex}
+            onSelect={(v) => editor.setContorno(v)}
+          />
+        ))}
+      </div>
+      <label className="flex items-center gap-3">
+        <span className="text-on-surface text-sm font-semibold">Grosor</span>
+        <span className="flex-1">
+          <Slider
+            value={Math.round(diseno.grosorContorno * 1000)}
+            onValueChange={(v) => editor.setGrosorContorno(v / 1000)}
+            min={0}
+            max={20}
+            step={1}
+          />
+        </span>
+        <output className="text-on-surface w-8 font-mono text-xs">
+          {Math.round(diseno.grosorContorno * 1000)}
+        </output>
+      </label>
+    </fieldset>
+  );
 }
 
 function ZonaColorCard({
@@ -407,6 +476,7 @@ export function ControlsPanel({
               onChange={(e) => editor.setNombre(e.target.value.slice(0, 12))}
               helper={`${diseno.nombre.length}/12`}
             />
+            <EstiloTexto editor={editor} />
           </div>
         )}
 
