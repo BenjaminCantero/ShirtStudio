@@ -1,5 +1,5 @@
 {
-  "version": 3,
+  "version": 4,
   "unidad": "metros",
   "eje_vertical": "Y",
   "frente": "+Z",
@@ -7,6 +7,57 @@
   "coordenadas_uv": "glTF: (0,0) arriba izquierda",
   "escala_uv_por_metro": 0.6,
   "montaje": "Ambas piezas: transformación identidad",
+  "mapas": {
+    "normal": {
+      "camiseta": "tshirt-normal.webp",
+      "short": "short-normal.webp"
+    },
+    "ao": {
+      "camiseta": "tshirt-ao.webp",
+      "short": "short-ao.webp"
+    },
+    "malla": {
+      "archivo": "tejido-malla-normal.webp",
+      "repeticion": 166.67
+    }
+  },
+  "texturas": {
+    "version": 1,
+    "nota": "Texturas estáticas fuera del GLB (cuentan aparte del presupuesto de 2 MB). Un mapa por prenda: comparten el mismo atlas UV que los GLB, así que sirven a todas las piezas de esa prenda (Front, Back, Sleeve_L, Sleeve_R, Collar / Short).",
+    "formato": "WebP",
+    "prendas": {
+      "camiseta": {
+        "normal": "tshirt-normal.webp",
+        "oclusion": "tshirt-ao.webp",
+        "tamano_px": [2048, 2048]
+      },
+      "short": {
+        "normal": "short-normal.webp",
+        "oclusion": "short-ao.webp",
+        "tamano_px": [2048, 2048]
+      }
+    },
+    "normal": {
+      "espacio": "tangente",
+      "convencion": "glTF / OpenGL (Y+)",
+      "espacio_color": "lineal (no color)",
+      "uso": "material.normalMap con el mismo UV (TEXCOORD_0) del GLB"
+    },
+    "oclusion": {
+      "canal": "R (escala de grises)",
+      "espacio_color": "lineal (no color)",
+      "uso": "material.aoMap con el mismo UV; intensidad recomendada 0,9-1,0"
+    },
+    "tejido": {
+      "normal": "tejido-malla-normal.webp",
+      "tamano_px": [512, 512],
+      "descripcion": "Malla deportiva fina, procedural, tileable (orificios en red escalonada sobre punto jersey)",
+      "lado_repeticion_mm": 10.0,
+      "repeticiones_por_unidad_uv": 166.67,
+      "wrap": "RepeatWrapping en S y T",
+      "uso": "segundo normalMap (detalle): compone con el de pliegues; en three.js, clonar la textura y fijar texture.repeat y wrap, o aplicarla con un onBeforeCompile / material de detalle. Mismo UV (TEXCOORD_0) con repeat = repeticiones_por_unidad_uv."
+    }
+  },
   "zonas": [
     {
       "id": "camiseta.manga_derecha",
@@ -35,13 +86,6 @@
       "imprimible": []
     },
     {
-      "id": "camiseta.cuello",
-      "malla": "Collar",
-      "material": "Collar",
-      "mascara": "camiseta-mascara.svg#Collar",
-      "imprimible": []
-    },
-    {
       "id": "camiseta.espalda",
       "malla": "Back",
       "material": "Back",
@@ -52,6 +96,13 @@
           "dimensiones_mm": [340, 360]
         }
       ]
+    },
+    {
+      "id": "camiseta.cuello",
+      "malla": "Collar",
+      "material": "Collar",
+      "mascara": "camiseta-mascara.svg#Collar",
+      "imprimible": []
     },
     {
       "id": "short",
